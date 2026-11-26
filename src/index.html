@@ -99,7 +99,7 @@
 <section class="text" id="bibtex">
   <h2>BibTeX</h2>
   <div class="bibtex">
-    <button type="button" class="copy" onclick="navigator.clipboard.writeText(document.getElementById('bibtex-text').textContent).then(() => { this.textContent = 'Copied'; })">Copy</button>
+    <button type="button" class="copy" id="copy-bibtex">Copy</button>
 <pre id="bibtex-text">@article{shi2026cosmos,
   title   = {Can {VLMs} Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?},
   author  = {Shi, Yuhong and Wu, Sean and Yu, Junchi and Liu, Su and
@@ -115,6 +115,26 @@
 <footer>
   <p>The vendor marks beside the model names come from lobe-icons (MIT) and Simple Icons (CC0); each is its owner's trademark and only identifies the vendor.</p>
 </footer>
+
+<script>
+// Copy the BibTeX entry; where the clipboard is refused, select the entry so that it can be copied by hand.
+document.getElementById("copy-bibtex").addEventListener("click", function () {
+  var button = this;
+  var entry = document.getElementById("bibtex-text");
+  function select() {
+    var range = document.createRange();
+    range.selectNodeContents(entry);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    button.textContent = "Press Ctrl+C";
+  }
+  try {
+    navigator.clipboard.writeText(entry.textContent).then(function () { button.textContent = "Copied"; }, select);
+  } catch (error) {
+    select();
+  }
+});
+</script>
 
 </body>
 </html>
