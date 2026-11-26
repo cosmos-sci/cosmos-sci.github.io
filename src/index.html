@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COSMOS: Can VLMs Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?</title>
+<meta name="description" content="COSMOS, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences.">
+<link rel="icon" href="static/images/cosmos_logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="title-block">
+    <img src="static/images/cosmos_logo.svg" alt="COSMOS logo" class="logo">
+    <h1>Can VLMs Do Visually Grounded Scientific Reasoning <br>in Counterfactual Worlds?</h1>
+  </div>
+
+  <p class="authors">
+    <span>Yuhong Shi<sup>1</sup></span>
+    <span>Sean Wu<sup>2</sup></span>
+    <span>Junchi Yu<sup>1</sup></span>
+    <span>Su Liu<sup>3</sup></span>
+    <br>
+    <span>Yupeng Chen<sup>1</sup></span>
+    <span>Linjie Li<sup>4</sup></span>
+    <span>Philip Torr<sup>1</sup></span>
+    <span>Kevin Qinghong Lin<sup>1</sup></span>
+  </p>
+  <p class="affiliations">
+    <span><sup>1</sup>University of Oxford</span>
+    <span><sup>2</sup>Stanford University</span>
+    <span><sup>3</sup>University of Cambridge</span>
+    <span><sup>4</sup>University of Washington</span>
+  </p>
+
+  <nav class="links">
+    <a class="button pending" href="#" title="Link added at release">Paper</a>
+    <a class="button pending" href="#" title="Link added at release">arXiv</a>
+    <a class="button pending" href="#" title="Link added at release">Code</a>
+    <a class="button pending" href="#" title="Link added at release">Dataset</a>
+    <a class="button" href="#bibtex">BibTeX</a>
+  </nav>
+</header>
+
+<main>
+
+<figure class="wide teaser">
+  <img src="static/images/fig1_reasoning.webp" alt="A real rainbow and a counterfactual rainbow whose colors appear in reverse order, with the answers that memorization and reasoning from the image give on each.">
+  <figcaption><b>COSMOS disentangles scientific reasoning from memorization.</b> We test VLMs by asking them to explain what an image shows. On the real image, memorization and reasoning from the image give the same answer. To avoid this, our &ldquo;Visual Deduction&rdquo; constructs the counterfactual image by reversing the color order, as if the refractive index of water increased with wavelength, so that memorization fails and only reasoning from the image succeeds. GT denotes the ground-truth law that each image depicts.</figcaption>
+</figure>
+
+<ul class="stats">
+  <li><span class="value">{{n_disciplines}}</span><span class="label">natural sciences</span></li>
+  <li><span class="value">{{n_phenomena}}</span><span class="label">phenomena</span></li>
+  <li><span class="value">{{n_images}}</span><span class="label">images</span></li>
+  <li><span class="value">{{n_questions}}</span><span class="label">questions</span></li>
+  <li><span class="value">{{n_models}}</span><span class="label">VLMs evaluated</span></li>
+</ul>
+
+<section class="text abstract">
+  <h2>Abstract</h2>
+  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space</b> (COSMOS), a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
+</section>
+
+<section>
+  <h2 class="text">Visual Deduction</h2>
+  <p class="text">We construct each counterfactual image through Visual Deduction to ensure scientific explainability: it first modifies one law, then derives the visible consequences of the modification step by step, and renders them into an image of a real scene.</p>
+  <figure class="medium">
+    <img src="static/images/fig_family.webp" alt="The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly that follows from no law.">
+    <figcaption><b>One phenomenon under Visual Deduction.</b> The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly (Wrong) that follows from no law. Only the counterfactual images are both memorization-resistant and explainable by a modified law.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2 class="text">Benchmark Curation</h2>
+  <figure class="wide">
+    <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
+    <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2 class="text">Main Results</h2>
+  <div class="table-scroll">
+{{results_table}}
+  </div>
+  <p class="caption"><b>Main results (%).</b> {{N_models_word}} VLMs on all pairs of COSMOS. Acc<sub>real</sub> and Acc<sub>cf</sub> are the accuracy of a question on the real and on the counterfactual images, Acc<sub>both</sub> is the share of pairs on which it is answered correctly on both images, and Acc<sub>all</sub> is the share of pairs on which all three questions are answered correctly on both images. &Delta; = Acc<sub>real</sub> &minus; Acc<sub>cf</sub>: a large &Delta; means a model falls back on the real-world answer, and a negative &Delta; that it readily calls scenes anomalous. The best model of each column is in bold.</p>
+</section>
+
+<section>
+  <h2 class="text">Examples</h2>
+  <figure class="wide">
+    <img src="static/images/fig_examples.webp" alt="One phenomenon each from chemistry, biology, earth science, and astronomy, with its real and counterfactual images and one model's answers to the three questions.">
+    <figcaption><b>Examples from four natural sciences.</b> One phenomenon each from chemistry, biology, earth science, and astronomy, with its real and counterfactual images and GPT-6 Luna's answers to the three questions. The questions are simplified slightly for clarity and brevity.</figcaption>
+  </figure>
+</section>
+
+<section class="text" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bibtex">
+    <button type="button" class="copy" onclick="navigator.clipboard.writeText(document.getElementById('bibtex-text').textContent).then(() => { this.textContent = 'Copied'; })">Copy</button>
+<pre id="bibtex-text">@article{shi2026cosmos,
+  title   = {Can {VLMs} Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?},
+  author  = {Shi, Yuhong and Wu, Sean and Yu, Junchi and Liu, Su and
+             Chen, Yupeng and Li, Linjie and Torr, Philip and Lin, Kevin Qinghong},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>The vendor marks beside the model names come from lobe-icons (MIT) and Simple Icons (CC0); each is its owner's trademark and only identifies the vendor.</p>
+</footer>
+
+</body>
+</html>
