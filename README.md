@@ -22,3 +22,7 @@ Every number on the page comes from the paper's results folder: the main results
 ## Previewing
 
 Open `index.html` in a browser.
+
+## Hosting
+
+The page is served by GitHub Pages at https://cosmos-sci.github.io/ from the root of the `main` branch of the public repository `cosmos-sci/cosmos-sci.github.io`; the code lives beside it in `cosmos-sci/COSMOS`. `.nojekyll` tells Pages to serve the files as they are.
