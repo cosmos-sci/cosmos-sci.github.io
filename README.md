@@ -17,7 +17,7 @@ Every number on the page comes from the paper's results folder: the main results
 ## Before release
 
 - Fill in the links of the Paper, arXiv, Code and Dataset buttons in `src/index.html` and drop their `pending` class.
-- Replace `arXiv:XXXX.XXXXX` in the BibTeX entry.
+- Once the paper has an arXiv id, make the BibTeX entry an `@article` with `journal = {arXiv preprint arXiv:<id>}`.
 
 ## Previewing
 

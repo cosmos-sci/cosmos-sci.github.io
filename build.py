@@ -37,7 +37,7 @@ RASTER_FIGURES = {
     "fig_curation": 2400,    # the construction
     "fig_examples": 2400,    # examples from four natural sciences
 }
-VECTOR_FIGURES = ["cosmos_logo"]
+LOGO_HEIGHT = 256  # the COSMOS logo, a PNG with transparency
 VENDOR_ICONS = ["claude", "openai", "gemini", "qwen", "hunyuan", "deepseek", "kimi", "gemma", "zai", "minimax", "xiaomi"]
 
 NUMBER_WORDS = {5: "five", 19: "nineteen"}
@@ -65,8 +65,9 @@ def build_images(figures):
     (IMAGES / "icons").mkdir(parents=True, exist_ok=True)
     for name, width in RASTER_FIGURES.items():
         pdf_to_webp(figures / f"{name}.pdf", IMAGES / f"{name}.webp", width)
-    for name in VECTOR_FIGURES:
-        pdf_to_svg(figures / f"{name}.pdf", IMAGES / f"{name}.svg")
+    with Image.open(figures / "cosmos_logo.png") as im:
+        width = round(im.width * LOGO_HEIGHT / im.height)
+        im.convert("RGBA").resize((width, LOGO_HEIGHT), Image.LANCZOS).save(IMAGES / "cosmos_logo.png", optimize=True)
     for name in VENDOR_ICONS:
         pdf_to_svg(figures / "icons" / f"{name}.pdf", IMAGES / "icons" / f"{name}.svg")
 

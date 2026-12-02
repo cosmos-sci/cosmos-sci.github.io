@@ -35,7 +35,8 @@ h2 { font-size: 26px; margin: 0 auto 16px; text-align: center; }
 h1 { font-size: 34px; line-height: 1.25; margin: 0; text-align: center; }
 .authors { font-size: 19px; margin: 28px 0 6px; line-height: 1.8; }
 .authors span, .affiliations span { margin: 0 12px; white-space: nowrap; }
-.affiliations { font-size: 16px; color: var(--ink-two); margin: 0 0 24px; }
+.affiliations { font-size: 16px; color: var(--ink-two); margin: 0 0 4px; }
+.correspondence { font: 14px var(--sans); color: var(--ink-two); margin: 0 0 24px; }
 
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .button {

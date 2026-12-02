@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>COSMOS: Can VLMs Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?</title>
+<title>COSMOS: Can AI Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?</title>
 <meta name="description" content="COSMOS, a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences.">
-<link rel="icon" href="static/images/cosmos_logo.svg" type="image/svg+xml">
+<link rel="icon" href="static/images/cosmos_logo.png" type="image/png">
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 
 <header class="hero">
   <div class="title-block">
-    <img src="static/images/cosmos_logo.svg" alt="COSMOS logo" class="logo">
-    <h1>Can VLMs Do Visually Grounded Scientific Reasoning <br>in Counterfactual Worlds?</h1>
+    <img src="static/images/cosmos_logo.png" alt="COSMOS logo" class="logo">
+    <h1>Can AI Do Visually Grounded Scientific Reasoning <br>in Counterfactual Worlds?</h1>
   </div>
 
   <p class="authors">
@@ -25,7 +25,7 @@
     <span>Yupeng Chen<sup>1</sup></span>
     <span>Linjie Li<sup>4</sup></span>
     <span>Philip Torr<sup>1</sup></span>
-    <span>Kevin Qinghong Lin<sup>1</sup></span>
+    <span>Kevin Qinghong Lin<sup>1,&#9993;</sup></span>
   </p>
   <p class="affiliations">
     <span><sup>1</sup>University of Oxford</span>
@@ -33,6 +33,7 @@
     <span><sup>3</sup>University of Cambridge</span>
     <span><sup>4</sup>University of Washington</span>
   </p>
+  <p class="correspondence">&#9993; Correspondence: kevin.qh.lin@gmail.com</p>
 
   <nav class="links">
     <a class="button pending" href="#" title="Link added at release">Paper</a>
@@ -60,7 +61,7 @@
 
 <section class="text abstract">
   <h2>Abstract</h2>
-  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space</b> (COSMOS), a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across nineteen VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
+  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across nineteen VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
 </section>
 
 <section>
@@ -128,12 +129,11 @@
   <h2>BibTeX</h2>
   <div class="bibtex">
     <button type="button" class="copy" id="copy-bibtex">Copy</button>
-<pre id="bibtex-text">@article{shi2026cosmos,
-  title   = {Can {VLMs} Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?},
-  author  = {Shi, Yuhong and Wu, Sean and Yu, Junchi and Liu, Su and
-             Chen, Yupeng and Li, Linjie and Torr, Philip and Lin, Kevin Qinghong},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
-  year    = {2026}
+<pre id="bibtex-text">@misc{shi2026cosmos,
+  title  = {Can {AI} Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?},
+  author = {Shi, Yuhong and Wu, Sean and Yu, Junchi and Liu, Su and
+            Chen, Yupeng and Li, Linjie and Torr, Philip and Lin, Kevin Qinghong},
+  year   = {2026}
 }</pre>
   </div>
 </section>
