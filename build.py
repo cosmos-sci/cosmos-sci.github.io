@@ -6,15 +6,24 @@ Every number on the page is read from the paper's results folder, never typed in
   round2-core/tab-main.tex    the main results table (Table 2 of the paper), cell by cell
   round2-core/numbers.csv     the release totals and the five disciplines; also cross-checks the table
 
-The totals of the release are fixed below; the build stops if the results disagree with them.
+  image-correct-counts/per_image.csv
+                              how many of the nineteen models answered each question correctly on each image
 
-Usage (Python 3.10+ with Pillow; pdftocairo from Poppler on the PATH):
+The images, contexts, questions and correct answers of the interactive sections come from the released dataset
+(its parquet files), chosen in src/items.json. The totals of the release are fixed below; the build stops if the
+results disagree with them.
 
-  python build.py --figures <the paper's figures/ folder> --results <the results folder>
+Usage (Python 3.10+ with Pillow and pyarrow; pdftocairo from Poppler on the PATH):
+
+  python build.py --figures <the paper's figures/ folder> --results <the results folder> --dataset <the dataset's data/ folder>
+
+Add --no-counts to preview the page before the per-image counts exist; the counts are then left out.
 """
 
 import argparse
 import csv
+import io
+import json
 import re
 import shutil
 import subprocess
@@ -22,10 +31,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pyarrow.parquet as pq
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 IMAGES = HERE / "static" / "images"
+DATA = HERE / "static" / "data"
+QUESTIONS = ("anomaly", "law", "form")
+# Phenomena whose released images or texts changed after release v11, on which the per-image counts were
+# computed (v12: one sentence of the rainbow's context; v13: bank erosion's c3 redrawn). The quiz shows counts,
+# so it must not use them; the other sections show no counts and may.
+CHANGED_AFTER_V11 = {"phen-03486", "phen-00362"}
+DATA_IMAGE_WIDTH = 1200
 
 # The release the paper reports (v11; the published v12 differs only in one sentence of one context).
 EXPECTED = {"phenomena": 639, "images": 1641, "questions": 4923, "pairs": 1002, "disciplines": 5, "models": 19}
@@ -152,10 +169,134 @@ def table_html(rows):
     return f'<table class="results">\n{head}\n<tbody>\n' + "\n".join(lines) + "\n</tbody>\n</table>"
 
 
+def parse_question(text):
+    """The question and lettered options of a question's full text, verbatim (without the shared instruction,
+    the context and the answer format)."""
+    try:
+        question, rest = text.split("\nQuestion: ", 1)[1].split("\n\nOptions:\n", 1)
+    except (IndexError, ValueError):
+        fail(f"unreadable question text: {text[:80]!r}")
+    options = []
+    for line in rest.split("\n\n", 1)[0].splitlines():
+        m = re.fullmatch(r"([A-Z])\. (.+)", line.strip())
+        if not m:
+            fail(f"unreadable option line: {line!r}")
+        options.append({"letter": m.group(1), "text": m.group(2)})
+    return {"question": question.strip(), "options": options}
+
+
+def read_dataset(folder, phenomenon_ids):
+    """Every released row of the given phenomena, with its image as a PIL image."""
+    rows = {}
+    for f in sorted(folder.glob("*.parquet")):
+        pf = pq.ParquetFile(f)
+        for g in range(pf.num_row_groups):
+            ids = pf.read_row_group(g, columns=["phenomenon_id"]).column(0).to_pylist()
+            if not phenomenon_ids.intersection(ids):
+                continue
+            for r in pf.read_row_group(g).to_pylist():
+                if r["phenomenon_id"] in phenomenon_ids:
+                    data = r["image"]["bytes"] if isinstance(r["image"], dict) else r["image"]
+                    r["image"] = Image.open(io.BytesIO(data)).convert("RGB")
+                    rows[r["image_id"]] = r
+    found = {r["phenomenon_id"] for r in rows.values()}
+    if found != phenomenon_ids:
+        fail(f"phenomena missing from the dataset: {sorted(phenomenon_ids - found)}")
+    return rows
+
+
+def image_of(rows, phenomenon_id, suffix):
+    matches = [r for r in rows.values() if r["phenomenon_id"] == phenomenon_id and r["image_id"].endswith("-" + suffix)]
+    if len(matches) != 1:
+        fail(f"{phenomenon_id}: no single image {suffix}")
+    return matches[0]
+
+
+def save_image(row):
+    DATA.mkdir(parents=True, exist_ok=True)
+    im = row["image"].copy()
+    im.thumbnail((DATA_IMAGE_WIDTH, DATA_IMAGE_WIDTH))
+    im.save(DATA / f"{row['image_id']}.webp", "WEBP", quality=82, method=6)
+    return f"static/data/{row['image_id']}.webp"
+
+
+def credit(row):
+    return {"title": row["original_image_title"], "author": row["original_image_author"],
+            "license": row["original_image_license"], "license_url": row["original_image_license_url"],
+            "source_url": row["original_image_url"]}
+
+
+def read_counts(path):
+    counts = {}
+    with path.open(encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if int(r["models"]) != EXPECTED["models"] or not 0 <= int(r["correct"]) <= EXPECTED["models"]:
+                fail(f"bad count row in {path.name}: {r}")
+            counts[(r["image_id"], r["question"])] = int(r["correct"])
+    if len(counts) != EXPECTED["questions"]:
+        fail(f"{path.name} has {len(counts)} rows, not one per question ({EXPECTED['questions']})")
+    return counts
+
+
+def site_data(rows, items, counts):
+    """The data the page's interactive sections read: the hero pair, the law playground and the quiz."""
+    hero = items["hero"]
+    real = image_of(rows, hero["phenomenon_id"], hero["real"])
+    cf = image_of(rows, hero["phenomenon_id"], hero["counterfactual"])
+    data = {"models": EXPECTED["models"],
+            "hero": {"phenomenon": real["phenomenon"], "real": save_image(real), "counterfactual": save_image(cf),
+                     "credit": credit(real)},
+            "playground": [], "quiz": []}
+
+    for pid in items["playground"]:
+        images = sorted((r for r in rows.values() if r["phenomenon_id"] == pid), key=lambda r: r["image_id"])
+        form = parse_question(images[0]["form_question"])
+        # The playground shows no context, so it drops the question's opening clause that refers to one.
+        lead = "Taking the image and the context above as true, in the world shown in the image, "
+        if not form["question"].startswith(lead):
+            fail(f"{pid}: the Form question does not open as expected")
+        question = form["question"][len(lead)].upper() + form["question"][len(lead) + 1:]
+        entry = {"phenomenon": images[0]["phenomenon"], "discipline": images[0]["discipline"],
+                 "question": question, "credit": credit(images[0]), "images": []}
+        for r in images:
+            answer = next(o["text"] for o in form["options"] if o["letter"] == r["form_answer"])
+            entry["images"].append({"src": save_image(r), "role": r["image_role"],
+                                    "modification": r["modification"] or "", "answer": answer})
+        data["playground"].append(entry)
+
+    for item in items["quiz"]:
+        pid = item["phenomenon_id"]
+        if pid in CHANGED_AFTER_V11:
+            fail(f"{pid} changed after release v11, so the quiz cannot show its counts")
+        real = next(r for r in rows.values() if r["phenomenon_id"] == pid and r["image_role"] == "real")
+        cf = image_of(rows, pid, item["counterfactual"])
+        shown = image_of(rows, pid, item["shown"])
+        for q in QUESTIONS:
+            if real[f"{q}_question"] != cf[f"{q}_question"]:
+                fail(f"{pid}: the {q} question differs between its images")
+
+        def image_entry(r):
+            entry = {"src": save_image(r), "answers": {q: r[f"{q}_answer"] for q in QUESTIONS},
+                     "correct": None if counts is None else {q: counts[(r["image_id"], q)] for q in QUESTIONS}}
+            if r["image_role"] == "counterfactual":
+                entry["modification"] = r["modification"]
+            return entry
+
+        data["quiz"].append({
+            "phenomenon": real["phenomenon"], "discipline": real["discipline"],
+            "context": [line[2:] for line in real["context"].splitlines() if line.startswith("- ")],
+            "shown": shown["image_role"], "credit": credit(real),
+            "questions": {q: parse_question(real[f"{q}_question"]) for q in QUESTIONS},
+            "images": {"real": image_entry(real), "counterfactual": image_entry(cf)}})
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--figures", type=Path, required=True, help="the paper's figures/ folder (PDFs)")
     parser.add_argument("--results", type=Path, required=True, help="the results folder holding round2-core/")
+    parser.add_argument("--dataset", type=Path, required=True, help="the released dataset's data/ folder (parquet)")
+    parser.add_argument("--no-counts", action="store_true", help="preview without the per-image counts")
     args = parser.parse_args()
     if shutil.which("pdftocairo") is None:
         fail("pdftocairo (Poppler) is not on the PATH")
@@ -171,6 +312,12 @@ def main():
         fail("the table's Acc_all column does not match numbers.csv")
 
     build_images(args.figures)
+    items = json.loads((HERE / "src" / "items.json").read_text(encoding="utf-8"))
+    wanted = {items["hero"]["phenomenon_id"], *items["playground"], *(i["phenomenon_id"] for i in items["quiz"])}
+    counts = None if args.no_counts else read_counts(args.results / "image-correct-counts" / "per_image.csv")
+    if DATA.exists():
+        shutil.rmtree(DATA)
+    data = site_data(read_dataset(args.dataset, wanted), items, counts)
 
     values = {
         "n_phenomena": f"{totals['phenomena']:,}",
@@ -182,6 +329,8 @@ def main():
         "n_models_word": NUMBER_WORDS[totals["models"]],
         "N_models_word": NUMBER_WORDS[totals["models"]].capitalize(),
         "results_table": table_html(rows),
+        "site_data": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
+        "video_hidden": "" if (HERE / "static" / "video" / "teaser.mp4").exists() else "hidden",
     }
     page = (HERE / "src" / "index.html").read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", page))

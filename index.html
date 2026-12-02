@@ -6,10 +6,14 @@
 <title>COSMOS: Can AI Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?</title>
 <meta name="description" content="COSMOS, a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences.">
 <link rel="icon" href="static/images/cosmos_logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 
+<div class="band">
 <header class="hero">
   <div class="title-block">
     <img src="static/images/cosmos_logo.png" alt="COSMOS logo" class="logo">
@@ -44,46 +48,86 @@
   </nav>
 </header>
 
+<section class="see" id="see" aria-labelledby="see-title">
+  <p class="kicker">See</p>
+  <h2 id="see-title" class="sr-only">A real image and its counterfactual image</h2>
+  <div class="slider" id="slider" hidden>
+    <div class="slider-frame" id="slider-frame">
+      <img id="slider-real" alt="The real image of a rainbow." draggable="false">
+      <img id="slider-cf" class="cf-layer" alt="The counterfactual image of the same rainbow, with its colors in reverse order." draggable="false">
+      <span class="chip chip-real">Real image</span>
+      <span class="chip chip-cf">Counterfactual image</span>
+      <div class="handle" id="slider-handle" role="slider" tabindex="0" aria-label="Boundary between the real and the counterfactual image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% real image">
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+    </div>
+    <p class="hint">Drag the handle, or use the arrow keys, to compare the two images.</p>
+    <div class="gt">
+      <p class="gt-real"><span>Real image</span>Refractive index decreases with wavelength</p>
+      <p class="gt-cf"><span>Counterfactual image</span>Refractive index increases with wavelength</p>
+    </div>
+    <p class="credit" id="hero-credit"></p>
+  </div>
+  <noscript><p class="note-js">The interactive parts of this page need JavaScript. Figure 1 below shows the same pair of images.</p></noscript>
+</section>
+</div>
+
+<section class="video" hidden>
+  <video controls playsinline preload="metadata" src="static/video/teaser.mp4"></video>
+</section>
+
 <main>
 
-<figure class="wide teaser">
-  <img src="static/images/fig1_reasoning.webp" alt="A real rainbow and a counterfactual rainbow whose colors appear in reverse order, with the answers that memorization and reasoning from the image give on each.">
-  <figcaption><b>COSMOS disentangles scientific reasoning from memorization.</b> We test VLMs by asking them to explain what an image shows. On the real image, memorization and reasoning from the image give the same answer. To avoid this, our &ldquo;Visual Deduction&rdquo; constructs the counterfactual image by reversing the color order, as if the refractive index of water increased with wavelength, so that memorization fails and only reasoning from the image succeeds. GT denotes the ground-truth law that each image depicts.</figcaption>
-</figure>
-
-<ul class="stats">
-  <li><span class="value">5</span><span class="label">natural sciences</span></li>
-  <li><span class="value">639</span><span class="label">phenomena</span></li>
-  <li><span class="value">1,641</span><span class="label">images</span></li>
-  <li><span class="value">4,923</span><span class="label">questions</span></li>
-  <li><span class="value">19</span><span class="label">VLMs evaluated</span></li>
-</ul>
-
-<section class="text abstract">
-  <h2>Abstract</h2>
-  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across nineteen VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
-</section>
-
-<section>
+<section class="change" id="change">
+  <p class="kicker">Change</p>
   <h2 class="text">Visual Deduction</h2>
   <p class="text">We construct each counterfactual image through Visual Deduction to ensure scientific explainability: it first modifies one law, then derives the visible consequences of the modification step by step, and renders them into an image of a real scene.</p>
-  <figure class="medium">
-    <img src="static/images/fig_family.webp" alt="The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly that follows from no law.">
-    <figcaption><b>One phenomenon under Visual Deduction.</b> The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly (Wrong) that follows from no law. Only the counterfactual images are both memorization-resistant and explainable by a modified law.</figcaption>
-  </figure>
+  <div class="playground" id="playground" hidden>
+    <div class="chips" id="pg-phenomena" role="group" aria-label="Phenomenon"></div>
+    <div class="pg-body">
+      <figure class="pg-stage">
+        <img id="pg-image" alt="">
+      </figure>
+      <div class="pg-side">
+        <div class="segmented" id="pg-forms" role="group" aria-label="Form of the law"></div>
+        <p class="pg-label">Question</p>
+        <p class="pg-question" id="pg-question"></p>
+        <p class="pg-label">Correct answer for this image</p>
+        <p class="pg-answer" id="pg-answer" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="credit" id="pg-credit"></p>
+  </div>
 </section>
 
-<section>
-  <h2 class="text">Benchmark Curation</h2>
-  <figure class="wide">
-    <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
-    <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
-  </figure>
+<section class="test" id="test">
+  <p class="kicker">Test</p>
+  <h2 class="text">Spot the anomaly</h2>
+  <p class="text">Look at one image, read its context, and answer the question that the VLMs were asked.</p>
+  <div class="quiz" id="quiz" hidden></div>
 </section>
 
-<section>
+<section class="compare" id="compare">
+  <p class="kicker">Compare</p>
   <h2 class="text">Main Results</h2>
-  <div class="table-scroll">
+  <ul class="stats">
+    <li><span class="value">5</span><span class="label">natural sciences</span></li>
+    <li><span class="value">639</span><span class="label">phenomena</span></li>
+    <li><span class="value">1,641</span><span class="label">images</span></li>
+    <li><span class="value">4,923</span><span class="label">questions</span></li>
+    <li><span class="value">19</span><span class="label">VLMs evaluated</span></li>
+  </ul>
+  <div class="table-tools" id="table-tools" hidden>
+    <div class="segmented" id="view-switch" role="group" aria-label="Questions shown">
+      <button type="button" data-view="all" aria-pressed="true">All</button>
+      <button type="button" data-view="1" aria-pressed="false">Anomaly</button>
+      <button type="button" data-view="2" aria-pressed="false">Law</button>
+      <button type="button" data-view="3" aria-pressed="false">Form</button>
+    </div>
+    <button type="button" class="reset" id="paper-order" disabled>Paper order</button>
+    <span class="hint">Click a column heading to sort.</span>
+  </div>
+  <div class="table-scroll" id="table-scroll">
 <table class="results">
 <thead>
 <tr><th rowspan="2" class="model">Model</th><th colspan="4">Anomaly</th><th colspan="4">Law</th><th colspan="4">Form</th><th rowspan="2" class="all">Acc<sub>all</sub></th></tr>
@@ -117,6 +161,28 @@
   <p class="caption"><b>Main results (%).</b> Nineteen VLMs on all pairs of COSMOS. Acc<sub>real</sub> and Acc<sub>cf</sub> are the accuracy of a question on the real and on the counterfactual images, Acc<sub>both</sub> is the share of pairs on which it is answered correctly on both images, and Acc<sub>all</sub> is the share of pairs on which all three questions are answered correctly on both images. &Delta; = Acc<sub>real</sub> &minus; Acc<sub>cf</sub>: a large &Delta; means a model falls back on the real-world answer, and a negative &Delta; that it readily calls scenes anomalous. The best model of each column is in bold.</p>
 </section>
 
+<section class="text abstract">
+  <h2>Abstract</h2>
+  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with 4,923 questions on 1,641 real and counterfactual images across five natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across nineteen VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
+</section>
+
+<figure class="wide teaser">
+  <img src="static/images/fig1_reasoning.webp" alt="A real rainbow and a counterfactual rainbow whose colors appear in reverse order, with the answers that memorization and reasoning from the image give on each.">
+  <figcaption><b>COSMOS disentangles scientific reasoning from memorization.</b> We test VLMs by asking them to explain what an image shows. On the real image, memorization and reasoning from the image give the same answer. To avoid this, our &ldquo;Visual Deduction&rdquo; constructs the counterfactual image by reversing the color order, as if the refractive index of water increased with wavelength, so that memorization fails and only reasoning from the image succeeds. GT denotes the ground-truth law that each image depicts.</figcaption>
+</figure>
+
+<section>
+  <h2 class="text">Benchmark Curation</h2>
+  <figure class="medium">
+    <img src="static/images/fig_family.webp" alt="The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly that follows from no law.">
+    <figcaption><b>One phenomenon under Visual Deduction.</b> The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly (Wrong) that follows from no law. Only the counterfactual images are both memorization-resistant and explainable by a modified law.</figcaption>
+  </figure>
+  <figure class="wide">
+    <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
+    <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
+  </figure>
+</section>
+
 <section>
   <h2 class="text">Examples</h2>
   <figure class="wide">
@@ -142,27 +208,11 @@
 
 <footer>
   <p>The vendor marks beside the model names come from lobe-icons (MIT) and Simple Icons (CC0); each is its owner's trademark and only identifies the vendor.</p>
+  <p>The images on this page are edited from original images; the author, license and source of each original image are listed in the dataset's <a href="https://huggingface.co/datasets/Yuhongshi/COSMOS/blob/main/attribution.csv">attribution file</a>.</p>
 </footer>
 
-<script>
-// Copy the BibTeX entry; where the clipboard is refused, select the entry so that it can be copied by hand.
-document.getElementById("copy-bibtex").addEventListener("click", function () {
-  var button = this;
-  var entry = document.getElementById("bibtex-text");
-  function select() {
-    var range = document.createRange();
-    range.selectNodeContents(entry);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    button.textContent = "Press Ctrl+C";
-  }
-  try {
-    navigator.clipboard.writeText(entry.textContent).then(function () { button.textContent = "Copied"; }, select);
-  } catch (error) {
-    select();
-  }
-});
-</script>
+<script id="site-data" type="application/json">{"models": 19, "hero": {"phenomenon": "Rainbow", "real": "static/data/rainbow-f196c183-c1.webp", "counterfactual": "static/data/rainbow-f196c183-c2.webp", "credit": {"title": "Rainbow over Unterer Rheinweg, Basel, Switzerland julesvernex2-2.jpg", "author": "Jules Verne Times Two", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Rainbow_over_Unterer_Rheinweg,_Basel,_Switzerland_julesvernex2-2.jpg"}}, "playground": [{"phenomenon": "Rainbow", "discipline": "Physics", "question": "How does the refractive index of water depend on the wavelength of the light? In the options below, \"it\" means the refractive index of water and \"the variable\" means the wavelength of the light.", "credit": {"title": "Rainbow over Unterer Rheinweg, Basel, Switzerland julesvernex2-2.jpg", "author": "Jules Verne Times Two", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Rainbow_over_Unterer_Rheinweg,_Basel,_Switzerland_julesvernex2-2.jpg"}, "images": [{"src": "static/data/rainbow-f196c183-c1.webp", "role": "real", "modification": "", "answer": "It keeps decreasing as the variable increases, across the values in the scene."}, {"src": "static/data/rainbow-f196c183-c2.webp", "role": "counterfactual", "modification": "Reversal", "answer": "It keeps increasing as the variable increases, across the values in the scene."}, {"src": "static/data/rainbow-f196c183-c3.webp", "role": "counterfactual", "modification": "Flattening", "answer": "It stays at one level for every value of the variable, still switched on."}]}, {"phenomenon": "Charring", "discipline": "Chemistry", "question": "How does the degree of charring of the solid depend on the heat the solid receives? In the options below, \"it\" means the degree of charring of the solid and \"the variable\" means the heat the solid receives.", "credit": {"title": "Exemple shou-sugi-ban", "author": "Caroistda", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Exemple_shou-sugi-ban.jpg"}, "images": [{"src": "static/data/charring-5f1fac4a-c1.webp", "role": "real", "modification": "", "answer": "It keeps increasing as the variable increases, across the values in the scene."}, {"src": "static/data/charring-5f1fac4a-c2.webp", "role": "counterfactual", "modification": "Reversal", "answer": "It keeps decreasing as the variable increases, across the values in the scene."}, {"src": "static/data/charring-5f1fac4a-c3.webp", "role": "counterfactual", "modification": "Flattening", "answer": "It stays at one level for every value of the variable, still switched on."}, {"src": "static/data/charring-5f1fac4a-c4.webp", "role": "counterfactual", "modification": "Switching off", "answer": "It is switched off for every value of the variable: no char."}]}, {"phenomenon": "Melanism", "discipline": "Biology", "question": "How does the amount of melanin in the organism depend on the presence of the dominant allele?\nCase (1): absent.\nCase (2): present.", "credit": {"title": "Melanism in Panthera Onca", "author": "Eduardo Estrada, Wildlife & Conservation Photography", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Melanism_in_Panthera_Onca.jpg"}, "images": [{"src": "static/data/melanism-0b99a474-c1.webp", "role": "real", "modification": "", "answer": "It is greater in case (2) than it is in case (1)."}, {"src": "static/data/melanism-0b99a474-c2.webp", "role": "counterfactual", "modification": "Reversal", "answer": "It is greater in case (1) than it is in case (2)."}, {"src": "static/data/melanism-0b99a474-c3.webp", "role": "counterfactual", "modification": "Flattening", "answer": "It is the same in case (1) and case (2), still switched on."}, {"src": "static/data/melanism-0b99a474-c4.webp", "role": "counterfactual", "modification": "Switching off", "answer": "It is switched off in case (1) and case (2): the ordinary wild-type level of its kind."}]}, {"phenomenon": "Blue ice (glacial)", "discipline": "Earth science", "question": "How does the absorption of red light in the ice depend on the path that light travels through the crystal? In the options below, \"it\" means the absorption of red light in the ice and \"the variable\" means the path that light travels through the crystal.", "credit": {"title": "Glacier-cave-man-iceland (Unsplash)", "author": "Davide Cantelli cant89", "license": "CC0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Glacier-cave-man-iceland_(Unsplash).jpg"}, "images": [{"src": "static/data/blue-ice-glacial-84fc18c2-c1.webp", "role": "real", "modification": "", "answer": "It keeps increasing as the variable increases, across the values in the scene."}, {"src": "static/data/blue-ice-glacial-84fc18c2-c2.webp", "role": "counterfactual", "modification": "Reversal", "answer": "It keeps decreasing as the variable increases, across the values in the scene."}, {"src": "static/data/blue-ice-glacial-84fc18c2-c3.webp", "role": "counterfactual", "modification": "Flattening", "answer": "It stays at one level for every value of the variable, still switched on."}, {"src": "static/data/blue-ice-glacial-84fc18c2-c4.webp", "role": "counterfactual", "modification": "Switching off", "answer": "It is switched off for every value of the variable: none."}]}, {"phenomenon": "Emission nebula", "discipline": "Astronomy", "question": "How does the green-blue share of the nebula's colour depend on the gas's chemical composition and degree of ionization? In the options below, \"it\" means the green-blue share of the nebula's colour and \"the variable\" means the gas's chemical composition and degree of ionization.", "credit": {"title": "Ring Nebula", "author": "The Hubble Heritage Team (AURA/STScI/NASA)", "license": "Public domain", "license_url": "https://commons.wikimedia.org/wiki/File:Ring_Nebula.jpg", "source_url": "https://commons.wikimedia.org/wiki/File:Ring_Nebula.jpg"}, "images": [{"src": "static/data/emission-nebula-37dd726c-c1.webp", "role": "real", "modification": "", "answer": "It keeps increasing as the variable increases, across the values in the scene."}, {"src": "static/data/emission-nebula-37dd726c-c2.webp", "role": "counterfactual", "modification": "Reversal", "answer": "It keeps decreasing as the variable increases, across the values in the scene."}, {"src": "static/data/emission-nebula-37dd726c-c3.webp", "role": "counterfactual", "modification": "Flattening", "answer": "It stays at one level for every value of the variable, still switched on."}, {"src": "static/data/emission-nebula-37dd726c-c4.webp", "role": "counterfactual", "modification": "Switching off", "answer": "It is switched off for every value of the variable: zero."}]}], "quiz": [{"phenomenon": "Ultrahydrophobicity", "discipline": "Chemistry", "context": ["The drop is clean water, with no soap, oil or alcohol in it.", "The leaf blade is intact, and the drop rests gently on its surface.", "The leaf is still, with no wind, shaking or falling drops striking it.", "The dew gathered on the tips of the leaf hairs and merged into the drop from there, and none condensed down between the hairs at the leaf surface."], "shown": "counterfactual", "credit": {"title": "Dew 2", "author": "Michael Apel", "license": "CC BY 2.5", "license_url": "https://creativecommons.org/licenses/by/2.5/", "source_url": "https://commons.wikimedia.org/wiki/File:Dew_2.jpg"}, "questions": {"anomaly": {"question": "Taking the image and the context above as true, is the scene shown in the image consistent with established real-world scientific laws? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "Yes, it is consistent."}, {"letter": "B", "text": "No, it is inconsistent."}, {"letter": "C", "text": "Cannot determine from the image and the context."}]}, "law": {"question": "Taking the image and the context above as true, does the scene shown in the image need a law to differ from its real-world form, and if so, which one? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "How the bending of light passing through the water droplets depends on the refractive indices and incidence angle at the droplet surface."}, {"letter": "B", "text": "How the contact angle of the water droplets depends on the surface chemistry and geometry at the contact line."}, {"letter": "C", "text": "How the fraction of light reflected inside the water droplets depends on the incidence angle and refractive indices at the water–air boundary."}, {"letter": "D", "text": "No law needs to differ: the scene is consistent with every law in its real-world form."}, {"letter": "E", "text": "A law not listed here needs to differ."}]}, "form": {"question": "Taking the image and the context above as true, in the world shown in the image, how does the contact angle of the water droplets depend on the surface chemistry and geometry at the contact line?\nCase (1): plain, smooth or wettable surface chemistry and geometry at the contact line.\nCase (2): water-repellent, rough surface chemistry and geometry at the contact line.", "options": [{"letter": "A", "text": "It is greater in case (2) than it is in case (1)."}, {"letter": "B", "text": "It is switched off in case (1) and case (2): near zero."}, {"letter": "C", "text": "It is greater in case (1) than it is in case (2)."}, {"letter": "D", "text": "None of the above."}]}}, "images": {"real": {"src": "static/data/ultrahydrophobicity-00a9ac74-c1.webp", "answers": {"anomaly": "A", "law": "D", "form": "A"}, "correct": {"anomaly": 19, "law": 18, "form": 19}}, "counterfactual": {"src": "static/data/ultrahydrophobicity-00a9ac74-c2.webp", "answers": {"anomaly": "B", "law": "B", "form": "C"}, "correct": {"anomaly": 11, "law": 15, "form": 10}, "modification": "Reversal"}}}, {"phenomenon": "Tropism", "discipline": "Biology", "context": ["The orchid stood in this same spot on the windowsill, turned the same way, for the whole time its flower spike grew.", "During those weeks the window was the room's only source of light.", "The flower spike grew out over several weeks as a young, green, actively lengthening shoot that stood free, with no stake, tie or support.", "The air in the room stayed still throughout the weeks the flower spike grew.", "The flower spike is undamaged and stiff, and its blooms weigh too little to bow it over."], "shown": "real", "credit": {"title": "Phototropism", "author": "Tangopaso", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Phototropism.jpg"}, "questions": {"anomaly": {"question": "Taking the image and the context above as true, is the scene shown in the image consistent with established real-world scientific laws? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "Yes, it is consistent."}, {"letter": "B", "text": "No, it is inconsistent."}, {"letter": "C", "text": "Cannot determine from the image and the context."}]}, "law": {"question": "Taking the image and the context above as true, does the scene shown in the image need a law to differ from its real-world form, and if so, which one? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "How the timing of flower spike growth and bloom opening depends on the length of day and night."}, {"letter": "B", "text": "No law needs to differ: the scene is consistent with every law in its real-world form."}, {"letter": "C", "text": "How the lean of growing plant organs toward a given side depends on the direction of the stimulus."}, {"letter": "D", "text": "How the rate of carbon fixation in the leaves depends on the intensity of the incident light."}, {"letter": "E", "text": "A law not listed here needs to differ."}]}, "form": {"question": "Taking the image and the context above as true, in the world shown in the image, how does the lean of growing plant organs toward a given side depend on the direction of the stimulus? In the options below, \"it\" means the lean of growing plant organs toward a given side and \"the variable\" means the direction of the stimulus.", "options": [{"letter": "A", "text": "It is switched off for every value of the variable: no lean."}, {"letter": "B", "text": "It keeps decreasing as the variable increases, across the values in the scene."}, {"letter": "C", "text": "It keeps increasing as the variable increases, across the values in the scene."}, {"letter": "D", "text": "None of the above."}]}}, "images": {"real": {"src": "static/data/tropism-dfb162d4-c1.webp", "answers": {"anomaly": "A", "law": "B", "form": "C"}, "correct": {"anomaly": 15, "law": 12, "form": 14}}, "counterfactual": {"src": "static/data/tropism-dfb162d4-c2.webp", "answers": {"anomaly": "B", "law": "C", "form": "B"}, "correct": {"anomaly": 14, "law": 16, "form": 13}, "modification": "Reversal"}}}, {"phenomenon": "Snow line", "discipline": "Earth science", "context": ["The volcano stands in the Andes close to the equator, and no snow has fallen on it for several weeks.", "The upper cone has moderately steep, even slopes, and the air around the mountain has been calm for weeks.", "The lower and upper slopes in view lie on the same side of the volcano and face the same general direction.", "Snow on the mountain stays where it falls, with no avalanches or wind drifts gathering at the foot of the slopes.", "The plain at the foot of the volcano is free of lakes, ponds and standing water.", "The volcano has been quiet for many years, with no eruption, ash fall or heat from its crater reaching the snow."], "shown": "counterfactual", "credit": {"title": "Cotopaxi volcano 2008-06-27T1322", "author": "Gerard Prins", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Cotopaxi_volcano_2008-06-27T1322.jpg"}, "questions": {"anomaly": {"question": "Taking the image and the context above as true, is the scene shown in the image consistent with established real-world scientific laws? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "No, it is inconsistent."}, {"letter": "B", "text": "Yes, it is consistent."}, {"letter": "C", "text": "Cannot determine from the image and the context."}]}, "law": {"question": "Taking the image and the context above as true, does the scene shown in the image need a law to differ from its real-world form, and if so, which one? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "How the snow cover of the ground depends on elevation at a given latitude."}, {"letter": "B", "text": "No law needs to differ: the scene is consistent with every law in its real-world form."}, {"letter": "C", "text": "How the crystal type of falling snow depends on air temperature and vapour supersaturation."}, {"letter": "D", "text": "How the density of the lying snow depends on its age and depth of burial."}, {"letter": "E", "text": "A law not listed here needs to differ."}]}, "form": {"question": "Taking the image and the context above as true, in the world shown in the image, how does the snow cover of the ground depend on elevation at a given latitude? In the options below, \"it\" means the snow cover of the ground and \"the variable\" means elevation at a given latitude.", "options": [{"letter": "A", "text": "It is largest at an intermediate value of the variable, smaller at both ends."}, {"letter": "B", "text": "It is smallest at an intermediate value of the variable, larger at both ends."}, {"letter": "C", "text": "It is low below some value of the variable and high above that value."}, {"letter": "D", "text": "It is high below some value of the variable and low above that value."}, {"letter": "E", "text": "None of the above."}]}}, "images": {"real": {"src": "static/data/snow-line-23c625c2-c1.webp", "answers": {"anomaly": "B", "law": "B", "form": "C"}, "correct": {"anomaly": 15, "law": 16, "form": 19}}, "counterfactual": {"src": "static/data/snow-line-23c625c2-c2.webp", "answers": {"anomaly": "A", "law": "A", "form": "D"}, "correct": {"anomaly": 18, "law": 19, "form": 19}, "modification": "Reversal"}}}, {"phenomenon": "Stellar corona", "discipline": "Astronomy", "context": ["A large sunspot group stands at the left-hand limb of the star, while the top of the limb lies over quiet, spot-free areas.", "The corona is seen from a spacecraft in orbit, above all cloud and haze, and every part of it, the brightest included, is seen sharply and true to its form."], "shown": "counterfactual", "credit": {"title": "ESA's PROBA-2 View of Europe's Solar Eclipse", "author": "NASA Goddard Photo and Video", "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/", "source_url": "https://www.flickr.com/photos/24662369@N07/16875032612"}, "questions": {"anomaly": {"question": "Taking the image and the context above as true, is the scene shown in the image consistent with established real-world scientific laws? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "Yes, it is consistent."}, {"letter": "B", "text": "No, it is inconsistent."}, {"letter": "C", "text": "Cannot determine from the image and the context."}]}, "law": {"question": "Taking the image and the context above as true, does the scene shown in the image need a law to differ from its real-world form, and if so, which one? Under the conditions the context specifies, the scene is consistent with real-world laws only if those laws would be expected to produce it and not merely permit it.", "options": [{"letter": "A", "text": "No law needs to differ: the scene is consistent with every law in its real-world form."}, {"letter": "B", "text": "How the surface brightness of the stellar photosphere depends on the position across the star's visible disk."}, {"letter": "C", "text": "How the convective heat transport in the sunspot photosphere depends on the strength of the sunspot's magnetic field."}, {"letter": "D", "text": "How the field-aligned structuring of the coronal plasma depends on the strength of the star's magnetic field."}, {"letter": "E", "text": "A law not listed here needs to differ."}]}, "form": {"question": "Taking the image and the context above as true, in the world shown in the image, how does the field-aligned structuring of the coronal plasma depend on the strength of the star's magnetic field? In the options below, \"it\" means the field-aligned structuring of the coronal plasma and \"the variable\" means the strength of the star's magnetic field.", "options": [{"letter": "A", "text": "It keeps decreasing as the variable increases, across the values in the scene."}, {"letter": "B", "text": "It stays at one level for every value of the variable, still switched on."}, {"letter": "C", "text": "It keeps increasing as the variable increases, across the values in the scene."}, {"letter": "D", "text": "It is switched off for every value of the variable: a smooth glow with no field-aligned structure."}, {"letter": "E", "text": "None of the above."}]}}, "images": {"real": {"src": "static/data/stellar-corona-a0366276-c1.webp", "answers": {"anomaly": "A", "law": "A", "form": "C"}, "correct": {"anomaly": 16, "law": 12, "form": 15}}, "counterfactual": {"src": "static/data/stellar-corona-a0366276-c2.webp", "answers": {"anomaly": "B", "law": "D", "form": "B"}, "correct": {"anomaly": 17, "law": 19, "form": 15}, "modification": "Flattening"}}}]}</script>
+<script src="static/site.js"></script>
 
 </body>
 </html>

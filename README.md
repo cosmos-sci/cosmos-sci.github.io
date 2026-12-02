@@ -1,22 +1,26 @@
 # COSMOS project page
 
-The project page of *Can VLMs Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?* It is one static page, `index.html`, with its stylesheet and images under `static/`, and needs no framework or server.
+The project page of *Can AI Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?* It is one static page, `index.html`, with its stylesheet, script and images under `static/`, and needs no framework or server.
 
 ## Building
 
-`index.html` is written by `build.py` from `src/index.html`; edit the source, not the output. The build also renders the paper's figures for the web (WebP for the figures with photographs, SVG for the logo and the vendor marks).
+`index.html` is written by `build.py` from `src/index.html`; edit the source, not the output. The build also renders the paper's figures for the web (WebP for the figures with photographs, SVG for the vendor marks) and writes the images of the interactive sections to `static/data/`.
 
 ```
-python build.py --figures <the paper's figures/ folder> --results <the results folder>
+python build.py --figures <the paper's figures/ folder> --results <the results folder> --dataset <the dataset's data/ folder>
 ```
 
-It needs Python 3.10 or later with Pillow, and `pdftocairo` from Poppler on the PATH.
+It needs Python 3.10 or later with Pillow and pyarrow, and `pdftocairo` from Poppler on the PATH.
 
-Every number on the page comes from the paper's results folder: the main results table from `round2-core/tab-main.tex`, cell by cell, and the release totals (phenomena, images, questions, disciplines) from `round2-core/numbers.csv`. The build stops if these disagree with the totals of the release (639 phenomena, 1,641 images, 4,923 questions, 19 models) or if the table's last column disagrees with `numbers.csv`.
+Every number on the page comes from the paper's results folder: the main results table from `round2-core/tab-main.tex`, cell by cell, the release totals (phenomena, images, questions, disciplines) from `round2-core/numbers.csv`, and the number of models that answered each question correctly on an image from `image-correct-counts/per_image.csv`. The build stops if these disagree with the totals of the release (639 phenomena, 1,641 images, 4,923 questions, 19 models) or if the table's last column disagrees with `numbers.csv`.
+
+The interactive sections (the image slider, the law playground and the quiz) take their images, contexts, questions and correct answers verbatim from the released dataset; `src/items.json` chooses the phenomena and images. The quiz shows per-image counts computed on release v11, so it must not use a phenomenon that changed after v11 (`CHANGED_AFTER_V11` in `build.py`).
+
+A teaser video appears once `static/video/teaser.mp4` exists and the page is built again.
 
 ## Before release
 
-- Fill in the links of the Paper, arXiv, Code and Dataset buttons in `src/index.html` and drop their `pending` class.
+- Fill in the links of the Paper, arXiv and Code buttons in `src/index.html` and drop their `pending` class.
 - Once the paper has an arXiv id, make the BibTeX entry an `@article` with `journal = {arXiv preprint arXiv:<id>}`.
 
 ## Previewing

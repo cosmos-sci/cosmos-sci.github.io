@@ -6,10 +6,14 @@
 <title>COSMOS: Can AI Do Visually Grounded Scientific Reasoning in Counterfactual Worlds?</title>
 <meta name="description" content="COSMOS, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences.">
 <link rel="icon" href="static/images/cosmos_logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 
+<div class="band">
 <header class="hero">
   <div class="title-block">
     <img src="static/images/cosmos_logo.png" alt="COSMOS logo" class="logo">
@@ -44,49 +48,111 @@
   </nav>
 </header>
 
+<section class="see" id="see" aria-labelledby="see-title">
+  <p class="kicker">See</p>
+  <h2 id="see-title" class="sr-only">A real image and its counterfactual image</h2>
+  <div class="slider" id="slider" hidden>
+    <div class="slider-frame" id="slider-frame">
+      <img id="slider-real" alt="The real image of a rainbow." draggable="false">
+      <img id="slider-cf" class="cf-layer" alt="The counterfactual image of the same rainbow, with its colors in reverse order." draggable="false">
+      <span class="chip chip-real">Real image</span>
+      <span class="chip chip-cf">Counterfactual image</span>
+      <div class="handle" id="slider-handle" role="slider" tabindex="0" aria-label="Boundary between the real and the counterfactual image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% real image">
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+    </div>
+    <p class="hint">Drag the handle, or use the arrow keys, to compare the two images.</p>
+    <div class="gt">
+      <p class="gt-real"><span>Real image</span>Refractive index decreases with wavelength</p>
+      <p class="gt-cf"><span>Counterfactual image</span>Refractive index increases with wavelength</p>
+    </div>
+    <p class="credit" id="hero-credit"></p>
+  </div>
+  <noscript><p class="note-js">The interactive parts of this page need JavaScript. Figure 1 below shows the same pair of images.</p></noscript>
+</section>
+</div>
+
+<section class="video" {{video_hidden}}>
+  <video controls playsinline preload="metadata" src="static/video/teaser.mp4"></video>
+</section>
+
 <main>
 
-<figure class="wide teaser">
-  <img src="static/images/fig1_reasoning.webp" alt="A real rainbow and a counterfactual rainbow whose colors appear in reverse order, with the answers that memorization and reasoning from the image give on each.">
-  <figcaption><b>COSMOS disentangles scientific reasoning from memorization.</b> We test VLMs by asking them to explain what an image shows. On the real image, memorization and reasoning from the image give the same answer. To avoid this, our &ldquo;Visual Deduction&rdquo; constructs the counterfactual image by reversing the color order, as if the refractive index of water increased with wavelength, so that memorization fails and only reasoning from the image succeeds. GT denotes the ground-truth law that each image depicts.</figcaption>
-</figure>
+<section class="change" id="change">
+  <p class="kicker">Change</p>
+  <h2 class="text">Visual Deduction</h2>
+  <p class="text">We construct each counterfactual image through Visual Deduction to ensure scientific explainability: it first modifies one law, then derives the visible consequences of the modification step by step, and renders them into an image of a real scene.</p>
+  <div class="playground" id="playground" hidden>
+    <div class="chips" id="pg-phenomena" role="group" aria-label="Phenomenon"></div>
+    <div class="pg-body">
+      <figure class="pg-stage">
+        <img id="pg-image" alt="">
+      </figure>
+      <div class="pg-side">
+        <div class="segmented" id="pg-forms" role="group" aria-label="Form of the law"></div>
+        <p class="pg-label">Question</p>
+        <p class="pg-question" id="pg-question"></p>
+        <p class="pg-label">Correct answer for this image</p>
+        <p class="pg-answer" id="pg-answer" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="credit" id="pg-credit"></p>
+  </div>
+</section>
 
-<ul class="stats">
-  <li><span class="value">{{n_disciplines}}</span><span class="label">natural sciences</span></li>
-  <li><span class="value">{{n_phenomena}}</span><span class="label">phenomena</span></li>
-  <li><span class="value">{{n_images}}</span><span class="label">images</span></li>
-  <li><span class="value">{{n_questions}}</span><span class="label">questions</span></li>
-  <li><span class="value">{{n_models}}</span><span class="label">VLMs evaluated</span></li>
-</ul>
+<section class="test" id="test">
+  <p class="kicker">Test</p>
+  <h2 class="text">Spot the anomaly</h2>
+  <p class="text">Look at one image, read its context, and answer the question that the VLMs were asked.</p>
+  <div class="quiz" id="quiz" hidden></div>
+</section>
+
+<section class="compare" id="compare">
+  <p class="kicker">Compare</p>
+  <h2 class="text">Main Results</h2>
+  <ul class="stats">
+    <li><span class="value">{{n_disciplines}}</span><span class="label">natural sciences</span></li>
+    <li><span class="value">{{n_phenomena}}</span><span class="label">phenomena</span></li>
+    <li><span class="value">{{n_images}}</span><span class="label">images</span></li>
+    <li><span class="value">{{n_questions}}</span><span class="label">questions</span></li>
+    <li><span class="value">{{n_models}}</span><span class="label">VLMs evaluated</span></li>
+  </ul>
+  <div class="table-tools" id="table-tools" hidden>
+    <div class="segmented" id="view-switch" role="group" aria-label="Questions shown">
+      <button type="button" data-view="all" aria-pressed="true">All</button>
+      <button type="button" data-view="1" aria-pressed="false">Anomaly</button>
+      <button type="button" data-view="2" aria-pressed="false">Law</button>
+      <button type="button" data-view="3" aria-pressed="false">Form</button>
+    </div>
+    <button type="button" class="reset" id="paper-order" disabled>Paper order</button>
+    <span class="hint">Click a column heading to sort.</span>
+  </div>
+  <div class="table-scroll" id="table-scroll">
+{{results_table}}
+  </div>
+  <p class="caption"><b>Main results (%).</b> {{N_models_word}} VLMs on all pairs of COSMOS. Acc<sub>real</sub> and Acc<sub>cf</sub> are the accuracy of a question on the real and on the counterfactual images, Acc<sub>both</sub> is the share of pairs on which it is answered correctly on both images, and Acc<sub>all</sub> is the share of pairs on which all three questions are answered correctly on both images. &Delta; = Acc<sub>real</sub> &minus; Acc<sub>cf</sub>: a large &Delta; means a model falls back on the real-world answer, and a negative &Delta; that it readily calls scenes anomalous. The best model of each column is in bold.</p>
+</section>
 
 <section class="text abstract">
   <h2>Abstract</h2>
   <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
 </section>
 
+<figure class="wide teaser">
+  <img src="static/images/fig1_reasoning.webp" alt="A real rainbow and a counterfactual rainbow whose colors appear in reverse order, with the answers that memorization and reasoning from the image give on each.">
+  <figcaption><b>COSMOS disentangles scientific reasoning from memorization.</b> We test VLMs by asking them to explain what an image shows. On the real image, memorization and reasoning from the image give the same answer. To avoid this, our &ldquo;Visual Deduction&rdquo; constructs the counterfactual image by reversing the color order, as if the refractive index of water increased with wavelength, so that memorization fails and only reasoning from the image succeeds. GT denotes the ground-truth law that each image depicts.</figcaption>
+</figure>
+
 <section>
-  <h2 class="text">Visual Deduction</h2>
-  <p class="text">We construct each counterfactual image through Visual Deduction to ensure scientific explainability: it first modifies one law, then derives the visible consequences of the modification step by step, and renders them into an image of a real scene.</p>
+  <h2 class="text">Benchmark Curation</h2>
   <figure class="medium">
     <img src="static/images/fig_family.webp" alt="The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly that follows from no law.">
     <figcaption><b>One phenomenon under Visual Deduction.</b> The real image and two counterfactual images of a rainbow, beside an arbitrary anomaly (Wrong) that follows from no law. Only the counterfactual images are both memorization-resistant and explainable by a modified law.</figcaption>
   </figure>
-</section>
-
-<section>
-  <h2 class="text">Benchmark Curation</h2>
   <figure class="wide">
     <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
     <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
   </figure>
-</section>
-
-<section>
-  <h2 class="text">Main Results</h2>
-  <div class="table-scroll">
-{{results_table}}
-  </div>
-  <p class="caption"><b>Main results (%).</b> {{N_models_word}} VLMs on all pairs of COSMOS. Acc<sub>real</sub> and Acc<sub>cf</sub> are the accuracy of a question on the real and on the counterfactual images, Acc<sub>both</sub> is the share of pairs on which it is answered correctly on both images, and Acc<sub>all</sub> is the share of pairs on which all three questions are answered correctly on both images. &Delta; = Acc<sub>real</sub> &minus; Acc<sub>cf</sub>: a large &Delta; means a model falls back on the real-world answer, and a negative &Delta; that it readily calls scenes anomalous. The best model of each column is in bold.</p>
 </section>
 
 <section>
@@ -114,27 +180,11 @@
 
 <footer>
   <p>The vendor marks beside the model names come from lobe-icons (MIT) and Simple Icons (CC0); each is its owner's trademark and only identifies the vendor.</p>
+  <p>The images on this page are edited from original images; the author, license and source of each original image are listed in the dataset's <a href="https://huggingface.co/datasets/Yuhongshi/COSMOS/blob/main/attribution.csv">attribution file</a>.</p>
 </footer>
 
-<script>
-// Copy the BibTeX entry; where the clipboard is refused, select the entry so that it can be copied by hand.
-document.getElementById("copy-bibtex").addEventListener("click", function () {
-  var button = this;
-  var entry = document.getElementById("bibtex-text");
-  function select() {
-    var range = document.createRange();
-    range.selectNodeContents(entry);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    button.textContent = "Press Ctrl+C";
-  }
-  try {
-    navigator.clipboard.writeText(entry.textContent).then(function () { button.textContent = "Copied"; }, select);
-  } catch (error) {
-    select();
-  }
-});
-</script>
+<script id="site-data" type="application/json">{{site_data}}</script>
+<script src="static/site.js"></script>
 
 </body>
 </html>
