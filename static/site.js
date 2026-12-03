@@ -41,9 +41,31 @@
     }
     hole(document.querySelector(".hero").getBoundingClientRect(), 22);
   }
+  /* Most of each orbit lies outside the band or behind the header text and the slider, so start the planets at the
+     first moment one of them is in sight on this screen. */
+  function showPlanets(svg) {
+    if (!svg.setCurrentTime || !band) return;
+    var b = band.getBoundingClientRect(), f = $("slider-frame").getBoundingClientRect();
+    var h = document.querySelector(".hero").getBoundingClientRect();
+    function inside(x, y, r, pad) { return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; }
+    function seen(p) {
+      var r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return inside(x, y, b, -10) && x > 0 && x < window.innerWidth && !inside(x, y, f, 6) && !inside(x, y, h, 22);
+    }
+    var planets = svg.querySelectorAll(".planet");
+    for (var t = 0; t < 45; t += 0.5) {
+      svg.setCurrentTime(t);
+      if (seen(planets[0]) || seen(planets[1])) return;
+    }
+    svg.setCurrentTime(0);
+  }
   function initOrbits() {
+    var svg = orbits && orbits.firstElementChild;
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (svg && svg.pauseAnimations && still && still.matches) svg.pauseAnimations();
     window.addEventListener("resize", placeOrbits);
-    window.addEventListener("load", placeOrbits);
+    /* The SVG animation clock starts with the page load; seek it just after */
+    window.addEventListener("load", function () { placeOrbits(); if (svg) setTimeout(function () { showPlanets(svg); }, 60); });
     placeOrbits();
   }
 

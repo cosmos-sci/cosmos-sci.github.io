@@ -18,8 +18,18 @@
   <svg viewBox="0 0 2200 900" width="2200" height="900" focusable="false">
     <defs><mask id="orbit-mask" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6200" height="5000"><rect x="-2000" y="-2000" width="6200" height="5000" fill="#fff"/><g id="orbit-holes" fill="#000"></g></mask></defs>
     <g mask="url(#orbit-mask)">
-      <g transform="translate(1100 450) rotate(-16)"><ellipse rx="1040" ry="330" class="orbit orbit-real"/></g>
-      <g transform="translate(1100 450) rotate(16)"><ellipse rx="1040" ry="330" class="orbit orbit-cf"/></g>
+      <g transform="translate(1100 450) rotate(-16)">
+        <ellipse rx="1040" ry="330" class="orbit orbit-real"/>
+        <path id="orbit-path-real" d="M 0 330 A 1040 330 0 1 1 0 -330 A 1040 330 0 1 1 0 330" fill="none"/>
+        <g class="planet planet-real"><circle r="6"/>
+          <animateMotion dur="45s" repeatCount="indefinite" rotate="0"><mpath href="#orbit-path-real"/></animateMotion></g>
+      </g>
+      <g transform="translate(1100 450) rotate(16)">
+        <ellipse rx="1040" ry="330" class="orbit orbit-cf"/>
+        <path id="orbit-path-cf" d="M 0 330 A 1040 330 0 1 0 0 -330 A 1040 330 0 1 0 0 330" fill="none"/>
+        <g class="planet planet-cf"><circle r="6"/>
+          <animateMotion dur="45s" repeatCount="indefinite" rotate="0"><mpath href="#orbit-path-cf"/></animateMotion></g>
+      </g>
     </g>
   </svg>
 </div>
@@ -34,15 +44,15 @@
   </div>
 
   <p class="authors">
-    <span>Yuhong Shi<sup>1</sup></span>
-    <span>Sean Wu<sup>2</sup></span>
-    <span>Junchi Yu<sup>1</sup></span>
-    <span>Su Liu<sup>3</sup></span>
+    <span><a class="author" href="https://www.linkedin.com/in/yuhong-shi-silas/" target="_blank" rel="noopener">Yuhong Shi</a><sup>1</sup></span>
+    <span><a class="author" href="https://seannwu.github.io" target="_blank" rel="noopener">Sean Wu</a><sup>2</sup></span>
+    <span><a class="author" href="https://samyu0304.github.io" target="_blank" rel="noopener">Junchi Yu</a><sup>1</sup></span>
+    <span><a class="author" href="https://www.linkedin.com/in/suliu-sl/" target="_blank" rel="noopener">Su Liu</a><sup>3</sup></span>
     <br>
-    <span>Yupeng Chen<sup>1</sup></span>
-    <span>Linjie Li<sup>4</sup></span>
-    <span>Philip Torr<sup>1</sup></span>
-    <span>Kevin Qinghong Lin<sup>1,&#9993;</sup></span>
+    <span><a class="author" href="https://samchen2003.github.io" target="_blank" rel="noopener">Yupeng Chen</a><sup>1</sup></span>
+    <span><a class="author" href="https://scholar.google.com/citations?user=WR875gYAAAAJ" target="_blank" rel="noopener">Linjie Li</a><sup>4</sup></span>
+    <span><a class="author" href="https://eng.ox.ac.uk/people/philip-torr" target="_blank" rel="noopener">Philip Torr</a><sup>1</sup></span>
+    <span><a class="author" href="https://qhlin.me" target="_blank" rel="noopener">Kevin Qinghong Lin</a><sup>1,&#9993;</sup></span>
   </p>
   <p class="affiliations">
     <span><sup>1</sup>University of Oxford</span>

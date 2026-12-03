@@ -67,6 +67,14 @@ h2:not(.sr-only)::before {
 .orbit { fill: none; stroke-width: 1.6; stroke-dasharray: 8 8; stroke-linecap: round; opacity: 0.32; }
 .orbit-real { stroke: var(--real); }
 .orbit-cf { stroke: var(--cf); }
+/* Author names link to their pages but look like the rest of the line */
+.author { color: inherit; text-decoration: none; }
+.author:hover, .author:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+/* A planet moving on each orbit, as in the logo: blue on the real world's, red on the counterfactual world's, in
+   opposite directions so that they stay mirror images */
+.planet circle { opacity: 0.55; }
+.planet-real circle { fill: var(--real); }
+.planet-cf circle { fill: var(--cf); }
 
 .hero-grid {
   position: relative;
