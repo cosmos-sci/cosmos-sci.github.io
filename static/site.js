@@ -18,29 +18,34 @@
 
   /* ---------- Header: the mirrored orbits ---------- */
   var orbits = $("orbits"), band = $("band");
-  var lift = 0; /* how far the header content is currently shifted down by the scroll depth */
   /* Centre the orbits on the slider and cut holes in them where the header text is, so that they run only through the free parts of the band and behind the slider. */
   function placeOrbits() {
     if (!orbits || !band) return;
     var frame = $("slider-frame");
-    var b = band.getBoundingClientRect(), f = frame.getBoundingClientRect();
-    if (!f.width) return;
+    if (!frame.offsetWidth) return;
+    /* Positions in the band from the layout, which the entrance animations, the tilt and the scroll depth leave alone */
+    function box(node) {
+      var x = 0, y = 0;
+      for (var n = node; n && n !== band; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+      return { x: x, y: y, w: node.offsetWidth, h: node.offsetHeight };
+    }
+    var f = box(frame);
     var svg = orbits.firstElementChild;
-    var left = f.left - b.left + f.width / 2 - 1100, top = f.top - lift - b.top + f.height / 2 - 450;
+    var left = f.x + f.w / 2 - 1100, top = f.y + f.h / 2 - 450;
     svg.style.left = left + "px";
     svg.style.top = top + "px";
     var holes = $("orbit-holes");
     while (holes.firstChild) holes.removeChild(holes.firstChild);
     function hole(r, pad) {
       var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      rect.setAttribute("x", r.left - b.left - left - pad);
-      rect.setAttribute("y", r.top - lift - b.top - top - pad);
-      rect.setAttribute("width", r.width + 2 * pad);
-      rect.setAttribute("height", r.height + 2 * pad);
+      rect.setAttribute("x", r.x - left - pad);
+      rect.setAttribute("y", r.y - top - pad);
+      rect.setAttribute("width", r.w + 2 * pad);
+      rect.setAttribute("height", r.h + 2 * pad);
       rect.setAttribute("rx", 12);
       holes.appendChild(rect);
     }
-    hole(document.querySelector(".hero").getBoundingClientRect(), 22);
+    hole(box(document.querySelector(".hero")), 22);
   }
   /* Most of each orbit lies outside the band or behind the header text and the slider, so start the planets at the
      first moment one of them is in sight on this screen. */
@@ -155,7 +160,8 @@
           set(50 + 18 * Math.sin(k * Math.PI * 2));
           if (k < 1) requestAnimationFrame(frameStep); else set(50);
         }
-        requestAnimationFrame(frameStep);
+        /* after the first screen has assembled itself */
+        setTimeout(function () { requestAnimationFrame(frameStep); }, Math.max(0, 1500 - (window.performance ? performance.now() : 0)));
       }, { threshold: 0.6 }).observe(frame);
     }
   }
@@ -1197,6 +1203,30 @@
                      a: 0.15 + Math.random() * 0.5, s: 0.3 + Math.random() * 1.2, p: Math.random() * 6.2832 });
       }
     }
+    /* Now and then a shooting star crosses the upper part of the sky */
+    var meteor = null, nextMeteor = 2500;
+    function paintMeteor(t) {
+      if (!meteor && t > nextMeteor) {
+        var angle = 0.32 + Math.random() * 0.25;
+        meteor = { x: Math.random() * w * 0.7, y: Math.random() * h * 0.2, dx: Math.cos(angle), dy: Math.sin(angle), t0: t };
+      }
+      if (!meteor) return;
+      var k = (t - meteor.t0) / 900;
+      if (k >= 1) { meteor = null; nextMeteor = t + 6000 + Math.random() * 8000; return; }
+      var travel = 620 * k, tail = 130 * Math.sin(Math.PI * Math.min(1, k * 1.2));
+      var hx = meteor.x + meteor.dx * travel, hy = meteor.y + meteor.dy * travel;
+      var g = ctx.createLinearGradient(hx, hy, hx - meteor.dx * tail, hy - meteor.dy * tail);
+      g.addColorStop(0, "rgba(235, 242, 255, 0.85)");
+      g.addColorStop(1, "rgba(235, 242, 255, 0)");
+      ctx.globalAlpha = Math.sin(Math.PI * k);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx - meteor.dx * tail, hy - meteor.dy * tail);
+      ctx.stroke();
+    }
     function paint(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -1208,6 +1238,7 @@
         ctx.arc(s.x, s.y, s.r, 0, 6.2832);
         ctx.fill();
       }
+      if (!reduceMotion) paintMeteor(t);
     }
     function reseed() { seed(); paint(window.performance ? performance.now() : 0); }
     reseed();
@@ -1218,19 +1249,28 @@
     /* Three depths: the stars move least with the pointer and lag most behind the scroll; the orbits and the header
        content move together, so that the holes in the orbits stay on the text. Only wide screens, where the first
        screen is one window tall, shift the content. */
-    var grid = document.querySelector(".hero-grid");
+    var grid = document.querySelector(".hero-grid"), slider = $("slider"), frame = $("slider-frame");
     var wide = window.matchMedia("(min-width: 961px)");
-    var aim = { x: 0, y: 0 }, at = { x: 0, y: 0 }, inView = true, running = false, last = -1000;
+    var aim = { x: 0, y: 0 }, at = { x: 0, y: 0 }, tilt = { x: 0, y: 0 }, onFrame = false, held = false;
+    var inView = true, running = false, last = -1000, lift = 0;
     band.addEventListener("mousemove", function (e) {
       aim.x = e.clientX / window.innerWidth - 0.5;
       aim.y = e.clientY / window.innerHeight - 0.5;
+      onFrame = frame.contains(e.target);
     });
-    band.addEventListener("mouseleave", function () { aim.x = 0; aim.y = 0; });
+    band.addEventListener("mouseleave", function () { aim.x = 0; aim.y = 0; onFrame = false; });
+    frame.addEventListener("pointerdown", function () { held = true; });
+    window.addEventListener("pointerup", function () { held = false; });
     function tick(t) {
       if (!inView) { running = false; return; }
       requestAnimationFrame(tick);
       at.x += (aim.x - at.x) * 0.06;
       at.y += (aim.y - at.y) * 0.06;
+      var flat = onFrame || held || !wide.matches;
+      tilt.x += ((flat ? 0 : aim.x) - tilt.x) * 0.08;
+      tilt.y += ((flat ? 0 : aim.y) - tilt.y) * 0.08;
+      slider.style.transform = Math.abs(tilt.x) + Math.abs(tilt.y) < 0.002 ? "" :
+        "rotateY(" + (tilt.x * 9).toFixed(2) + "deg) rotateX(" + (-tilt.y * 6).toFixed(2) + "deg)";
       var y = Math.min(window.pageYOffset, band.offsetHeight);
       lift = wide.matches ? y * 0.25 : 0;
       grid.style.transform = lift ? "translateY(" + lift.toFixed(1) + "px)" : "";

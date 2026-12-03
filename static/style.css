@@ -86,6 +86,39 @@ h2:not(.sr-only)::before {
   pointer-events: none;
 }
 .stars { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Two faint nebulae, blue on the side of the real world and red on the side of the counterfactual one, drifting slowly */
+.band::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 44% at 34% 64%, rgba(59, 136, 195, 0.20), transparent 70%),
+    radial-gradient(30% 42% at 84% 34%, rgba(221, 46, 68, 0.16), transparent 70%),
+    radial-gradient(26% 30% at 62% 86%, rgba(124, 92, 200, 0.12), transparent 70%);
+  animation: nebula 26s ease-in-out infinite alternate;
+}
+@keyframes nebula { from { transform: translate(-1.5%, 1%) scale(1); } to { transform: translate(1.5%, -1%) scale(1.06); } }
+
+/* The first screen assembles itself on arrival */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.6) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes float-in { from { opacity: 0; transform: translateX(48px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .band .logo { animation: pop-in 0.9s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1.25) both; }
+  .band .wordmark { animation: fade-in 0.8s 0.25s ease both, sheen 2.2s 1s ease-in-out both; }
+  .band h1 { animation: rise-in 0.9s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .band .authors { animation: rise-in 0.9s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .band .affiliations { animation: rise-in 0.9s 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .band .links { animation: rise-in 0.9s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .band .see { animation: float-in 1.2s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .band .orbits, .band .stars { animation: fade-in 2s 0.2s ease both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band::before { animation: none; }
+}
 .orbits { position: absolute; inset: 0; pointer-events: none; }
 .orbits svg { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
 .orbit { fill: none; stroke-width: 1.6; stroke-dasharray: 8 8; stroke-linecap: round; opacity: 0.32; }
@@ -114,7 +147,7 @@ h2:not(.sr-only)::before {
 .title-block { display: block; }
 .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
 .logo { height: 84px; width: 84px; padding: 6px; background: #fff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-.wordmark { font: 700 36px/1 var(--sans); letter-spacing: 0.14em; color: #fff; }
+.wordmark { font: 700 36px/1 var(--sans); letter-spacing: 0.14em; color: transparent; background: linear-gradient(100deg, #fff 40%, #BFD8FF 47%, #FFC2CB 53%, #fff 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; }
 h1 { color: #fff; font: 600 clamp(34px, 2.7vw, 48px)/1.2 var(--serif); margin: 0; letter-spacing: -0.005em; }
 h1 br { display: none; }
 .authors { font-size: 18px; margin: 24px 0 4px; line-height: 1.75; color: #E6EDF5; }
@@ -126,7 +159,7 @@ h1 br { display: none; }
 .button.pending { opacity: 0.6; cursor: default; }
 .button.pending:hover { background: #fff; transform: none; }
 
-.see { min-width: 0; margin: 0; }
+.see { min-width: 0; margin: 0; perspective: 1400px; }
 .note-js { font: 14px var(--sans); color: var(--on-navy); }
 .band-credit { position: relative; max-width: 1160px; margin: 18px auto 0; text-align: center; font: 12px/1.5 var(--sans); color: #8296B0; }
 .band-credit a { color: inherit; }
@@ -147,7 +180,8 @@ h1 br { display: none; }
   cursor: ew-resize;
   user-select: none;
   -webkit-user-select: none;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 24px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 24px 60px rgba(0, 0, 0, 0.5),
+    -44px 12px 100px -30px rgba(59, 136, 195, 0.6), 44px 12px 100px -30px rgba(221, 46, 68, 0.55);
 }
 .slider-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .slider-frame .cf-layer { clip-path: inset(0 0 0 var(--pos)); }
