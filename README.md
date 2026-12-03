@@ -20,8 +20,7 @@ A teaser video appears once `static/video/teaser.mp4` exists and the page is bui
 
 ## Before release
 
-- Fill in the links of the Paper, arXiv and Code buttons in `src/index.html` and drop their `pending` class.
-- Once the paper has an arXiv id, make the BibTeX entry an `@article` with `journal = {arXiv preprint arXiv:<id>}`.
+- Fill in the links of the Paper (the arXiv page) and Code buttons in `src/index.html` and drop their `pending` class.
 
 ## Previewing
 

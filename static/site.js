@@ -1,4 +1,4 @@
-/* COSMOS project page: image slider, Visual Deduction chain, quiz, results table, BibTeX copy.
+/* COSMOS project page: image slider, Visual Deduction chain, quiz, results table.
    All data comes from the JSON in #site-data; nothing is fetched, so the page works from file://. */
 (function () {
   "use strict";
@@ -1163,27 +1163,6 @@
     initHuman();
   }
 
-  /* ---------- BibTeX copy ---------- */
-  function initBibtex() {
-    $("copy-bibtex").addEventListener("click", function () {
-      var button = this;
-      var entry = $("bibtex-text");
-      function select() {
-        var range = document.createRange();
-        range.selectNodeContents(entry);
-        window.getSelection().removeAllRanges();
-        window.getSelection().addRange(range);
-        button.textContent = "Press Ctrl+C";
-      }
-      try {
-        navigator.clipboard.writeText(entry.textContent).then(function () { button.textContent = "Copied"; }, select);
-      } catch (error) {
-        select();
-      }
-    });
-  }
-
-  initBibtex();
   initTable();
   initOrbits();
   try {
