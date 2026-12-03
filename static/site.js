@@ -60,7 +60,25 @@
     });
     root.hidden = false;
 
+    var chipReal = root.querySelector(".chip-real"), chipCf = root.querySelector(".chip-cf");
     var pos = 50;
+    /* Each side's chip and law label sit beside the divider and move with it; a label fades out when its side is
+       too narrow to hold it. */
+    function follow(x, w) {
+      var gap = 12, left = x - gap, right = w - x - gap;
+      chipReal.style.left = "auto"; chipCf.style.right = "auto";
+      gtReal.style.left = "auto"; gtReal.style.textAlign = "right"; gtCf.style.right = "auto"; gtCf.style.textAlign = "left";
+      chipReal.style.right = (w - x + gap) + "px";
+      chipReal.style.opacity = left >= chipReal.offsetWidth + gap ? 1 : 0;
+      chipCf.style.left = (x + gap) + "px";
+      chipCf.style.opacity = right >= chipCf.offsetWidth + gap ? 1 : 0;
+      gtReal.style.right = (w - x + gap) + "px";
+      gtReal.style.maxWidth = Math.max(0, left - gap) + "px";
+      gtReal.style.opacity = left >= 150 ? 1 : 0;
+      gtCf.style.left = (x + gap) + "px";
+      gtCf.style.maxWidth = Math.max(0, right - gap) + "px";
+      gtCf.style.opacity = right >= 150 ? 1 : 0;
+    }
     function set(p) {
       pos = Math.max(0, Math.min(100, p));
       frame.style.setProperty("--pos", pos + "%");
@@ -68,7 +86,11 @@
       handle.setAttribute("aria-valuetext", Math.round(pos) + "% real image");
       gtReal.classList.toggle("on", pos >= 50);
       gtCf.classList.toggle("on", pos <= 50);
+      var w = frame.clientWidth;
+      if (w) follow(w * pos / 100, w);
     }
+    window.addEventListener("resize", function () { set(pos); });
+    real.addEventListener("load", function () { set(pos); });
     function fromEvent(e) {
       var r = frame.getBoundingClientRect();
       set((e.clientX - r.left) / r.width * 100);
@@ -329,7 +351,13 @@
       root.classList.toggle("has-live", anyLive);
       range.style.setProperty("--thumb", sLaw > 0.5 ? "var(--real)" : "var(--cf)");
       range.setAttribute("aria-valuetext", stateName(target));
-      if (moving || anyLive) raf = requestAnimationFrame(frameStep); else last = 0;
+      if (moving || anyLive) raf = requestAnimationFrame(frameStep);
+      else {
+        last = 0;
+        /* At rest every part is at full strength. */
+        root.classList.remove("has-live");
+        parts.forEach(function (n) { n.classList.remove("is-live"); });
+      }
     }
     function go(s) { target = s; if (!raf) raf = requestAnimationFrame(frameStep); }
     function sOf(v) { return 1 - v / 100; }
@@ -532,12 +560,7 @@
 
     var qhead = el("div", "q-head");
     qhead.appendChild(el("p", "pg-label", qlabel + " question"));
-    var marks = el("span", "q-marks");
-    marks.setAttribute("aria-hidden", "true");
-    QUESTIONS.forEach(function (q, i) {
-      marks.appendChild(el("i", i < state.q || (i === state.q && answered) ? "done" : i === state.q ? "cur" : ""));
-    });
-    qhead.appendChild(marks);
+    qhead.appendChild(el("p", "q-count", "Question " + (state.q + 1) + " of " + QUESTIONS.length));
     side.appendChild(qhead);
     side.appendChild(renderQuestion(item.questions[qname].question));
 
@@ -574,6 +597,11 @@
         fb.appendChild(el("p", "fb-note", "This is the real-world answer: it is correct for the real image, not for this counterfactual image."));
       }
       side.appendChild(fb);
+      var rc = item.images.real.correct, cc = item.images.counterfactual.correct;
+      if (rc && cc) {
+        side.appendChild(el("p", "vlm-line", "VLMs answering correctly: real image " + rc[qname] + " of " + data.models +
+          " · counterfactual image " + cc[qname] + " of " + data.models));
+      }
 
       var actions = el("div", "actions");
       var nextQ = state.q < 2;
