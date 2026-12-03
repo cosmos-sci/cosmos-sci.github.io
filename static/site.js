@@ -33,14 +33,59 @@
     node.appendChild(document.createTextNode("; modified."));
   }
 
+  /* ---------- Header: the mirrored orbits ---------- */
+  var orbits = $("orbits"), band = $("band");
+  /* Centre the orbits on the slider and cut holes in them where the header text is, so that they run only through the free parts of the band and behind the slider. */
+  function placeOrbits() {
+    if (!orbits || !band) return;
+    var frame = $("slider-frame");
+    var b = band.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    if (!f.width) return;
+    var svg = orbits.firstElementChild;
+    var left = f.left - b.left + f.width / 2 - 1100, top = f.top - b.top + f.height / 2 - 450;
+    svg.style.left = left + "px";
+    svg.style.top = top + "px";
+    var holes = $("orbit-holes");
+    while (holes.firstChild) holes.removeChild(holes.firstChild);
+    function hole(r, pad) {
+      var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", r.left - b.left - left - pad);
+      rect.setAttribute("y", r.top - b.top - top - pad);
+      rect.setAttribute("width", r.width + 2 * pad);
+      rect.setAttribute("height", r.height + 2 * pad);
+      rect.setAttribute("rx", 12);
+      holes.appendChild(rect);
+    }
+    hole(document.querySelector(".hero").getBoundingClientRect(), 22);
+    hole(document.querySelector(".see .kicker").getBoundingClientRect(), 10);
+    var below = document.querySelector(".see .hint").getBoundingClientRect(), last = document.getElementById("hero-credit").getBoundingClientRect();
+    hole({ left: Math.min(below.left, last.left), top: below.top, width: Math.max(below.width, last.width), height: last.bottom - below.top }, 10);
+  }
+  function initOrbits() {
+    var sr = $("sat-real"), sc = $("sat-cf");
+    window.addEventListener("resize", placeOrbits);
+    window.addEventListener("load", placeOrbits);
+    placeOrbits();
+    if (reduceMotion) return;
+    var a = 0;
+    (function orbit() {
+      a += 0.0035;
+      sr.setAttribute("cx", -1040 * Math.cos(a)); sr.setAttribute("cy", -330 * Math.sin(a));
+      sc.setAttribute("cx", 1040 * Math.cos(a)); sc.setAttribute("cy", -330 * Math.sin(a));
+      requestAnimationFrame(orbit);
+    })();
+  }
+
   /* ---------- See: the split slider ---------- */
   function initSlider() {
     var root = $("slider"), frame = $("slider-frame"), handle = $("slider-handle");
     var real = $("slider-real"), cf = $("slider-cf");
+    var gtReal = root.querySelector(".gt-real"), gtCf = root.querySelector(".gt-cf");
     real.src = data.hero.real;
     cf.src = data.hero.counterfactual;
     real.addEventListener("load", function () {
       if (real.naturalWidth) { frame.style.aspectRatio = real.naturalWidth + " / " + real.naturalHeight; frame.style.setProperty("--ar", real.naturalWidth / real.naturalHeight); }
+      placeOrbits();
     });
     renderCredit($("hero-credit"), data.hero.credit);
     root.hidden = false;
@@ -51,6 +96,8 @@
       frame.style.setProperty("--pos", pos + "%");
       handle.setAttribute("aria-valuenow", String(Math.round(pos)));
       handle.setAttribute("aria-valuetext", Math.round(pos) + "% real image");
+      gtReal.classList.toggle("on", pos >= 50);
+      gtCf.classList.toggle("on", pos <= 50);
     }
     function fromEvent(e) {
       var r = frame.getBoundingClientRect();
@@ -108,6 +155,12 @@
 
     function show() {
       var p = data.playground[cur], im = p.images[form];
+      if (!reduceMotion && img.getAttribute("src")) {
+        img.parentNode.style.backgroundImage = "url(\"" + img.getAttribute("src") + "\")";
+        img.classList.remove("xf");
+        void img.offsetWidth;
+        img.classList.add("xf");
+      }
       img.src = im.src;
       img.alt = p.phenomenon + ", " + (im.role === "real" ? "real image" : "counterfactual image, " + im.modification.toLowerCase());
       $("pg-question").textContent = p.question;
@@ -147,7 +200,7 @@
   }
 
   /* ---------- Test: the quiz ---------- */
-  var quiz, state;
+  var quiz, state, lastQuizSrc = "", enter = "";
 
   function freshState() { return { item: 0, q: 0, answers: [], right: 0, total: 0, done: false }; }
 
@@ -158,29 +211,76 @@
     var o = item.questions[q].options.filter(function (x) { return x.letter === letter; })[0];
     return letter + ". " + (o ? o.text : "");
   }
+  /* One small dot per VLM; the first k are filled. */
+  function dotRow(k) {
+    var row = el("span", "dots");
+    row.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < data.models; i++) {
+      var d = el("i", i < k ? "on" : "");
+      d.style.setProperty("--i", i);
+      row.appendChild(d);
+    }
+    return row;
+  }
 
   function renderQuiz() {
     clear(quiz);
-    var head = el("div", "quiz-head");
+    quiz.className = "quiz" + (enter ? " enter-" + enter : "");
+    enter = "";
+    var bar = el("div", "quiz-bar");
+    var steps = el("ol", "steps");
+    data.quiz.forEach(function (it, i) {
+      var cur = !state.done && i === state.item;
+      var li = el("li", "step" + (state.done || i < state.item ? " is-done" : cur ? " is-current" : ""));
+      if (cur) li.setAttribute("aria-current", "step");
+      li.appendChild(el("span", "step-badge", String(i + 1)));
+      var lab = el("span", "step-label");
+      lab.appendChild(el("span", "step-disc", it.discipline));
+      lab.appendChild(el("span", "step-name", it.phenomenon));
+      li.appendChild(lab);
+      steps.appendChild(li);
+    });
+    bar.appendChild(steps);
+    var right = el("div", "bar-right");
+    if (!state.done) {
+      right.appendChild(el("p", "quiz-progress", "Image " + (state.item + 1) + " of " + data.quiz.length));
+    }
     var score = el("p", "score");
     score.appendChild(document.createTextNode("Score "));
     score.appendChild(el("strong", null, state.right + " / " + state.total));
-    head.appendChild(score);
-    if (!state.done) {
-      head.appendChild(el("p", "quiz-progress", "Image " + (state.item + 1) + " of " + data.quiz.length));
-    }
-    quiz.appendChild(head);
-    if (state.done) renderDone(); else renderItem();
+    right.appendChild(score);
+    bar.appendChild(right);
+    quiz.appendChild(bar);
+    var body = el("div", "quiz-body");
+    quiz.appendChild(body);
+    if (state.done) renderDone(body); else renderItem(body);
   }
 
-  function renderDone() {
-    var box = el("div", "quiz-done");
+  function renderDone(box) {
+    box.className = "quiz-body quiz-done";
+    box.appendChild(el("p", "done-score", state.right + " / " + state.total));
     box.appendChild(el("p", "done-line", "You answered " + state.right + " of " + state.total + " questions correctly."));
+    var grid = el("ul", "done-grid");
+    data.quiz.forEach(function (it, i) {
+      var li = el("li", "done-item");
+      var th = el("img");
+      th.src = it.images.counterfactual.src;
+      th.alt = "";
+      li.appendChild(th);
+      li.appendChild(el("p", "done-name", it.phenomenon));
+      var pips = el("p", "pips");
+      QUESTIONS.forEach(function (q) {
+        var r = (state.answers[i] || {})[q[0]];
+        pips.appendChild(el("span", "pip" + (r && r.ok ? " is-ok" : ""), q[1]));
+      });
+      li.appendChild(pips);
+      grid.appendChild(li);
+    });
+    box.appendChild(grid);
     var again = el("button", "primary", "Play again");
     again.type = "button";
-    again.addEventListener("click", function () { state = freshState(); renderQuiz(); focusQuiz(); });
+    again.addEventListener("click", function () { state = freshState(); enter = "step"; renderQuiz(); focusQuiz(); });
     box.appendChild(again);
-    quiz.appendChild(box);
   }
 
   function focusQuiz() {
@@ -188,7 +288,24 @@
     if (t) t.focus({ preventScroll: false });
   }
 
-  function renderItem() {
+  /* The question keeps every word: its first sentence is set large, the rest in the text size. */
+  function renderQuestion(text) {
+    var qt = el("p", "quiz-question");
+    var m = /^[^?]*\?/.exec(text);
+    var lead = m ? m[0] : text, rest = m ? text.slice(m[0].length).replace(/^\s+/, "") : "";
+    qt.appendChild(el("span", "q-lead", lead));
+    if (rest) {
+      var r = el("span", "q-rest");
+      rest.split("\n").forEach(function (line, i) {
+        if (i) r.appendChild(document.createElement("br"));
+        r.appendChild(document.createTextNode(line));
+      });
+      qt.appendChild(r);
+    }
+    return qt;
+  }
+
+  function renderItem(body) {
     var item = data.quiz[state.item];
     var qname = QUESTIONS[state.q][0], qlabel = QUESTIONS[state.q][1];
     var rec = (state.answers[state.item] = state.answers[state.item] || {});
@@ -202,6 +319,8 @@
     var pic = el("img");
     pic.src = im.src;
     pic.alt = item.phenomenon + ", " + item.discipline;
+    if (!reduceMotion && lastQuizSrc !== im.src) pic.className = "xf";
+    lastQuizSrc = im.src;
     stage.appendChild(pic);
     if (answered || state.q > 0) {
       stage.appendChild(el("span", "chip " + (role === "real" ? "chip-real" : "chip-cf"),
@@ -210,18 +329,27 @@
     card.appendChild(stage);
 
     var side = el("div", "quiz-side");
-    side.appendChild(el("p", "quiz-tag", item.discipline + " · " + item.phenomenon));
+    var tag = el("div", "quiz-tag");
+    tag.appendChild(el("span", "tag-disc", item.discipline));
+    tag.appendChild(el("span", "tag-name", item.phenomenon));
+    side.appendChild(tag);
+    var ctxCard = el("div", "context-card");
+    ctxCard.appendChild(el("p", "pg-label", "Context"));
     var ctx = el("ul", "context");
     item.context.forEach(function (s) { ctx.appendChild(el("li", null, s)); });
-    side.appendChild(el("p", "pg-label", "Context"));
-    side.appendChild(ctx);
-    side.appendChild(el("p", "pg-label", qlabel + " question"));
-    var qt = el("p", "quiz-question");
-    item.questions[qname].question.split("\n").forEach(function (line, i) {
-      if (i) qt.appendChild(document.createElement("br"));
-      qt.appendChild(document.createTextNode(line));
+    ctxCard.appendChild(ctx);
+    side.appendChild(ctxCard);
+
+    var qhead = el("div", "q-head");
+    qhead.appendChild(el("p", "pg-label", qlabel + " question"));
+    var marks = el("span", "q-marks");
+    marks.setAttribute("aria-hidden", "true");
+    QUESTIONS.forEach(function (q, i) {
+      marks.appendChild(el("i", i < state.q || (i === state.q && answered) ? "done" : i === state.q ? "cur" : ""));
     });
-    side.appendChild(qt);
+    qhead.appendChild(marks);
+    side.appendChild(qhead);
+    side.appendChild(renderQuestion(item.questions[qname].question));
 
     var correct = im.answers[qname];
     var list = el("div", "options");
@@ -237,10 +365,8 @@
         if (o.letter === correct) {
           b.classList.add("is-correct");
           b.appendChild(el("span", "tag", "Correct answer"));
-        } else if (o.letter === answered.pick) {
-          b.classList.add("is-picked");
         }
-        if (o.letter === answered.pick && o.letter === correct) b.classList.add("is-picked");
+        if (o.letter === answered.pick) b.classList.add("is-picked");
         if (o.letter === answered.pick && o.letter !== correct) b.appendChild(el("span", "tag", "Your answer"));
       } else {
         b.addEventListener("click", function () { pick(o.letter, correct, role, qname); });
@@ -265,7 +391,7 @@
         var cont = el("button", "primary", "Continue to the " + QUESTIONS[state.q + 1][1] + " question");
         cont.type = "button";
         cont.setAttribute("data-focus", "");
-        cont.addEventListener("click", function () { state.q += 1; renderQuiz(); scrollToQuiz(); });
+        cont.addEventListener("click", function () { state.q += 1; enter = "step"; renderQuiz(); scrollToQuiz(); });
         actions.appendChild(cont);
       }
       var last = state.item === data.quiz.length - 1;
@@ -274,6 +400,7 @@
       if (!nextQ) nxt.setAttribute("data-focus", "");
       nxt.addEventListener("click", function () {
         if (last) state.done = true; else { state.item += 1; state.q = 0; }
+        enter = "step";
         renderQuiz();
         scrollToQuiz();
       });
@@ -281,12 +408,12 @@
       side.appendChild(actions);
     }
     card.appendChild(side);
-    quiz.appendChild(card);
+    body.appendChild(card);
 
-    if (rec.anomaly) quiz.appendChild(renderReveal(item, rec));
+    if (rec.anomaly) body.appendChild(renderReveal(item, rec));
     var credit = el("p", "credit");
     renderCredit(credit, item.credit);
-    quiz.appendChild(credit);
+    body.appendChild(credit);
     focusQuiz();
   }
 
@@ -297,9 +424,10 @@
 
   function pick(letter, correct, role, qname) {
     var rec = state.answers[state.item];
-    rec[qname] = { pick: letter };
+    rec[qname] = { pick: letter, ok: letter === correct };
     state.total += 1;
     if (letter === correct) state.right += 1;
+    enter = qname === "anomaly" ? "reveal" : "pick";
     renderQuiz();
   }
 
@@ -324,11 +452,18 @@
       var dl = el("dl", "answers");
       QUESTIONS.forEach(function (q) {
         if (!rec[q[0]]) return;
-        dl.appendChild(el("dt", null, q[1]));
+        var row = el("div", "ans-row");
+        row.appendChild(el("dt", null, q[1]));
         var dd = el("dd");
         dd.appendChild(el("span", "ans", optionText(item, q[0], im.answers[q[0]])));
-        if (im.correct) dd.appendChild(el("span", "count", countText(im.correct[q[0]])));
-        dl.appendChild(dd);
+        if (im.correct) {
+          var cnt = el("span", "count");
+          cnt.appendChild(dotRow(im.correct[q[0]]));
+          cnt.appendChild(el("span", "count-text", countText(im.correct[q[0]])));
+          dd.appendChild(cnt);
+        }
+        row.appendChild(dd);
+        dl.appendChild(row);
       });
       cap.appendChild(dl);
       fig.appendChild(cap);
@@ -359,6 +494,22 @@
     var modelRows = original.filter(function (r) { return !r.classList.contains("group"); });
     var headRows = table.tHead.rows;
     var sortCol = -1, sortDir = 1;
+
+    /* Blue for Acc_real and red for Acc_cf: tint the headings and draw a bar under each value from the number in the cell. */
+    for (var g = 0; g < 3; g++) {
+      headRows[1].cells[g * 4].classList.add("r");
+      headRows[1].cells[g * 4 + 1].classList.add("c");
+    }
+    modelRows.forEach(function (row) {
+      for (var g = 0; g < 3; g++) {
+        [[g * 4 + 1, "bar-r"], [g * 4 + 2, "bar-c"]].forEach(function (m) {
+          var td = row.cells[m[0]], v = parseFloat(td.textContent);
+          if (isNaN(v)) return;
+          td.classList.add("bar", m[1]);
+          td.style.setProperty("--v", String(Math.max(0, Math.min(100, v))));
+        });
+      }
+    });
 
     /* Map each header cell to its data column: the first row has Model, three groups of four, All; the second row the twelve cells. */
     var heads = [];
@@ -464,6 +615,7 @@
 
   initBibtex();
   initTable();
+  initOrbits();
   try {
     data = JSON.parse($("site-data").textContent);
   } catch (error) {
