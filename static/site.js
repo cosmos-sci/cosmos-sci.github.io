@@ -18,6 +18,7 @@
 
   /* ---------- Header: the mirrored orbits ---------- */
   var orbits = $("orbits"), band = $("band");
+  var lift = 0; /* how far the header content is currently shifted down by the scroll depth */
   /* Centre the orbits on the slider and cut holes in them where the header text is, so that they run only through the free parts of the band and behind the slider. */
   function placeOrbits() {
     if (!orbits || !band) return;
@@ -25,7 +26,7 @@
     var b = band.getBoundingClientRect(), f = frame.getBoundingClientRect();
     if (!f.width) return;
     var svg = orbits.firstElementChild;
-    var left = f.left - b.left + f.width / 2 - 1100, top = f.top - b.top + f.height / 2 - 450;
+    var left = f.left - b.left + f.width / 2 - 1100, top = f.top - lift - b.top + f.height / 2 - 450;
     svg.style.left = left + "px";
     svg.style.top = top + "px";
     var holes = $("orbit-holes");
@@ -33,7 +34,7 @@
     function hole(r, pad) {
       var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       rect.setAttribute("x", r.left - b.left - left - pad);
-      rect.setAttribute("y", r.top - b.top - top - pad);
+      rect.setAttribute("y", r.top - lift - b.top - top - pad);
       rect.setAttribute("width", r.width + 2 * pad);
       rect.setAttribute("height", r.height + 2 * pad);
       rect.setAttribute("rx", 12);
@@ -924,11 +925,13 @@
         var line = el("span", "link");
         line.style.left = Math.min(r, c) + "%";
         line.style.width = Math.abs(r - c) + "%";
+        line.style.transformOrigin = r >= c ? "right" : "left";
         plot.appendChild(line);
         [["real", r, v[QCOL[q]]], ["cf", c, v[QCOL[q] + 1]]].forEach(function (d) {
           var right = d[1] >= (d[0] === "real" ? c : r);
           var dot = el("span", "pt " + d[0]);
           dot.style.left = d[1] + "%";
+          dot.style.setProperty("--from", r + "%");
           plot.appendChild(dot);
           var val = el("span", "pv " + d[0] + (right ? " right" : " left"), d[2]);
           val.style.left = d[1] + "%";
@@ -1177,6 +1180,114 @@
     window.addEventListener("resize", placeSingles);
   }
 
+  /* ---------- Header: a faint field of stars, and depth when the pointer moves or the page scrolls ---------- */
+  function initSky() {
+    var stars = $("stars");
+    if (!band || !stars || !stars.getContext) return;
+    var ctx = stars.getContext("2d"), field = [], w = 0, h = 0, dpr = 1;
+    function seed() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = band.clientWidth;
+      h = band.clientHeight;
+      stars.width = Math.round(w * dpr);
+      stars.height = Math.round(h * dpr);
+      field = [];
+      for (var i = Math.round(w * h / 5200); i > 0; i--) {
+        field.push({ x: Math.random() * w, y: Math.random() * h, r: 0.35 + Math.pow(Math.random(), 3) * 1.2,
+                     a: 0.15 + Math.random() * 0.5, s: 0.3 + Math.random() * 1.2, p: Math.random() * 6.2832 });
+      }
+    }
+    function paint(t) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#DCE8FF";
+      for (var i = 0; i < field.length; i++) {
+        var s = field[i];
+        ctx.globalAlpha = reduceMotion ? s.a : s.a * (0.55 + 0.45 * Math.sin(t / 1000 * s.s + s.p));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+        ctx.fill();
+      }
+    }
+    function reseed() { seed(); paint(window.performance ? performance.now() : 0); }
+    reseed();
+    if ("ResizeObserver" in window) new ResizeObserver(reseed).observe(band);
+    else window.addEventListener("resize", reseed);
+    if (reduceMotion) return;
+
+    /* Three depths: the stars move least with the pointer and lag most behind the scroll; the orbits and the header
+       content move together, so that the holes in the orbits stay on the text. Only wide screens, where the first
+       screen is one window tall, shift the content. */
+    var grid = document.querySelector(".hero-grid");
+    var wide = window.matchMedia("(min-width: 961px)");
+    var aim = { x: 0, y: 0 }, at = { x: 0, y: 0 }, inView = true, running = false, last = -1000;
+    band.addEventListener("mousemove", function (e) {
+      aim.x = e.clientX / window.innerWidth - 0.5;
+      aim.y = e.clientY / window.innerHeight - 0.5;
+    });
+    band.addEventListener("mouseleave", function () { aim.x = 0; aim.y = 0; });
+    function tick(t) {
+      if (!inView) { running = false; return; }
+      requestAnimationFrame(tick);
+      at.x += (aim.x - at.x) * 0.06;
+      at.y += (aim.y - at.y) * 0.06;
+      var y = Math.min(window.pageYOffset, band.offsetHeight);
+      lift = wide.matches ? y * 0.25 : 0;
+      grid.style.transform = lift ? "translateY(" + lift.toFixed(1) + "px)" : "";
+      if (orbits) orbits.style.transform = "translate(" + (-at.x * 18).toFixed(1) + "px," + (lift - at.y * 12).toFixed(1) + "px)";
+      stars.style.transform = "translate(" + (-at.x * 8).toFixed(1) + "px," + (y * 0.45 - at.y * 6).toFixed(1) + "px)";
+      if (t - last > 33) { last = t; paint(t); }
+    }
+    function start() { if (!running) { running = true; requestAnimationFrame(tick); } }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; if (inView) start(); }).observe(band);
+    }
+    start();
+  }
+
+  /* ---------- Entrances: blocks rise into place, the release totals count up and the charts draw themselves,
+     each the first time it comes into view ---------- */
+  var RISE = "main h2.text, main h2.text + p.text, .abstract, .vd, .quiz, main figure.wide, .stats, #table-scroll, .finding";
+  function onFirstView(node, threshold, fn) {
+    new IntersectionObserver(function (entries, obs) {
+      if (!entries[0].isIntersecting) return;
+      obs.disconnect();
+      fn();
+    }, { threshold: threshold, rootMargin: "0px 0px -6% 0px" }).observe(node);
+  }
+  function initEntrances() {
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+    Array.prototype.forEach.call(document.querySelectorAll(RISE), function (node) {
+      node.classList.add("rise");
+      onFirstView(node, 0.08, function () { node.classList.add("is-in"); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".stats .value"), function (v) {
+      var final = v.textContent, n = parseInt(final.replace(/,/g, ""), 10);
+      if (!(n > 0)) return;
+      v.textContent = "0";
+      onFirstView(v, 0.6, function () {
+        var t0 = null;
+        function step(t) {
+          if (t0 === null) t0 = t;
+          var k = Math.min(1, (t - t0) / 1400);
+          v.textContent = k < 1 ? Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString("en-US") : final;
+          if (k < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".chart-card"), function (card) {
+      if (card.hidden) return;
+      Array.prototype.forEach.call(card.querySelectorAll(".crow:not(.axis), .hbar"), function (row, i) { row.style.setProperty("--i", i); });
+      card.classList.add("pre");
+      onFirstView(card, 0.25, function () {
+        card.classList.add("drawing");
+        requestAnimationFrame(function () { card.classList.remove("pre"); });
+        setTimeout(function () { card.classList.remove("drawing"); }, 3000);
+      });
+    });
+  }
+
   function initCharts() {
     if (!data.results) return;
     initGap();
@@ -1187,6 +1298,7 @@
 
   initTable();
   initOrbits();
+  initSky();
   try {
     data = JSON.parse($("site-data").textContent);
   } catch (error) {
@@ -1198,4 +1310,5 @@
     initQuiz();
     initCharts();
   }
+  initEntrances();
 })();

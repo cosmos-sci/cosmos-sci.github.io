@@ -65,8 +65,27 @@ h2:not(.sr-only)::before {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 40px 48px;
+  padding: 40px 48px 80px;
+  --limb: 150px;
 }
+/* The lower edge of the first screen curves like the limb of a planet seen from space, with a thin blue-to-red rim.
+   The arc is the top of a half-ellipse half again as wide as the band; it meets the band's corners and rises
+   0.255 of --limb in the middle. */
+.band::after {
+  content: "";
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  height: var(--limb);
+  bottom: calc(var(--limb) * -0.745);
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, var(--real) 22%, var(--cf) 78%) border-box;
+  box-shadow: 0 -4px 26px rgba(140, 170, 235, 0.35);
+  pointer-events: none;
+}
+.stars { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .orbits { position: absolute; inset: 0; pointer-events: none; }
 .orbits svg { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
 .orbit { fill: none; stroke-width: 1.6; stroke-dasharray: 8 8; stroke-linecap: round; opacity: 0.32; }
@@ -119,7 +138,7 @@ h1 br { display: none; }
   position: relative;
   aspect-ratio: 9 / 10;
   /* As tall as the window allows; the width follows from the image's shape */
-  height: min(calc(100svh - 96px), 900px);
+  height: min(calc(100svh - 120px), 900px);
   max-width: 46vw;
   overflow: hidden;
   border-radius: 12px;
@@ -412,7 +431,7 @@ figure.card figcaption { padding-bottom: 10px; }
 /* ---------- Compare ---------- */
 .stats { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 1100px; margin: 20px auto 0; padding: 0; }
 .stats li { flex: 1 1 160px; max-width: 200px; background: #fff; border: 1px solid #CFDCEA; border-top: 3px solid #8A97A3; border-radius: 10px; padding: 12px 10px; text-align: center; box-shadow: 0 1px 2px rgba(11, 29, 51, 0.05); }
-.stats .value { display: block; font: 700 26px var(--sans); color: var(--head); }
+.stats .value { display: block; font: 700 26px var(--sans); font-variant-numeric: tabular-nums; color: var(--head); }
 .stats .label { display: block; font: 14px var(--sans); color: var(--ink-two); }
 
 .table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: fit-content; max-width: 100%; margin: 22px auto 14px; padding: 5px 14px 5px 5px; background: #F3F6FA; border: 1px solid #D5DDE7; border-radius: 12px; }
@@ -566,7 +585,30 @@ table.results { border-collapse: separate; border-spacing: 0; margin: 0 auto; fo
 .hgroup { display: flex; flex-direction: column; }
 .hgroup .hbars { order: 1; }
 
+/* ---------- Entrances: the script adds these classes only when motion is allowed ---------- */
+.rise { opacity: 0; transform: translateY(22px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rise.is-in { opacity: 1; transform: none; }
+/* A chart draws itself the first time it comes into view: .pre is the state before, .drawing holds the transitions */
+.chart-card.pre .link { transform: scaleX(0); }
+.chart-card.pre .pt.cf { left: var(--from) !important; }
+.chart-card.pre .plot.bars { clip-path: inset(0 100% 0 0); }
+.chart-card.pre .ob { transform: scaleX(0); }
+.chart-card.pre .hb-fill { transform: scaleY(0); }
+.chart-card.pre .pv, .chart-card.pre .ov, .chart-card.pre .hb-val, .chart-card.pre .hb-tick, .chart-card.pre .hb-sv { opacity: 0; }
+.ob { transform-origin: left; }
+.hb-fill { transform-origin: bottom; }
+.chart-card.drawing .link, .chart-card.drawing .pt.cf, .chart-card.drawing .plot.bars, .chart-card.drawing .ob, .chart-card.drawing .hb-fill {
+  transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1), left 1s cubic-bezier(0.2, 0.7, 0.2, 1), clip-path 1.1s cubic-bezier(0.3, 0.6, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+.chart-card.drawing .pv, .chart-card.drawing .ov, .chart-card.drawing .hb-val, .chart-card.drawing .hb-tick, .chart-card.drawing .hb-sv {
+  transition: opacity 0.5s ease;
+  transition-delay: calc(var(--i, 0) * 40ms + 0.7s);
+}
+
 @media (max-width: 760px) {
+  .hb-fill { transform-origin: left; }
+  .chart-card.pre .hb-fill { transform: scaleX(0); }
   .finding { margin-top: 48px; }
   .finding h3 { font-size: 20px; }
   .finding > p { font-size: 16px; }
@@ -636,7 +678,7 @@ footer .correspondence { max-width: none; }
   .ctx-toggle { display: block; }
 }
 @media (max-width: 960px) {
-  .band { min-height: 0; display: block; padding: 44px 24px 18px; }
+  .band { min-height: 0; display: block; padding: 44px 24px 44px; --limb: 100px; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .see { max-width: 480px; width: 100%; margin: 0 auto; }
   .slider-frame { width: 100%; height: auto; max-width: none; max-height: 560px; }
@@ -647,7 +689,7 @@ footer .correspondence { max-width: none; }
 }
 @media (max-width: 700px) {
   body { font-size: 15.5px; }
-  .band { padding: 30px 16px 14px; }
+  .band { padding: 30px 16px 40px; }
   .brand { gap: 12px; margin-bottom: 14px; }
   .logo { height: 60px; width: 60px; }
   .wordmark { font-size: 24px; }
