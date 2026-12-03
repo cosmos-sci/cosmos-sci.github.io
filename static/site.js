@@ -15,23 +15,6 @@
   }
   function $(id) { return document.getElementById(id); }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
-  function link(href, text) {
-    var a = el("a", null, text);
-    a.href = href;
-    a.target = "_blank";
-    a.rel = "noopener";
-    return a;
-  }
-
-  /* Original image: "<title>" by <author>, <license>, source; modified. */
-  function renderCredit(node, c) {
-    clear(node);
-    node.appendChild(document.createTextNode("Original image: “" + c.title + "” by " + c.author + ", "));
-    node.appendChild(c.license_url ? link(c.license_url, c.license) : document.createTextNode(c.license));
-    node.appendChild(document.createTextNode(", "));
-    node.appendChild(link(c.source_url, "source"));
-    node.appendChild(document.createTextNode("; modified."));
-  }
 
   /* ---------- Header: the mirrored orbits ---------- */
   var orbits = $("orbits"), band = $("band");
@@ -57,7 +40,6 @@
       holes.appendChild(rect);
     }
     hole(document.querySelector(".hero").getBoundingClientRect(), 22);
-    hole($("hero-credit").getBoundingClientRect(), 10);
   }
   function initOrbits() {
     window.addEventListener("resize", placeOrbits);
@@ -76,7 +58,6 @@
       if (real.naturalWidth) { frame.style.aspectRatio = real.naturalWidth + " / " + real.naturalHeight; frame.style.setProperty("--ar", real.naturalWidth / real.naturalHeight); }
       placeOrbits();
     });
-    renderCredit($("hero-credit"), data.hero.credit);
     root.hidden = false;
 
     var pos = 50;
@@ -194,7 +175,6 @@
     iReal.src = imReal.src; iReal.alt = p.phenomenon + ", real image";
     iFlat.src = imFlat.src; iFlat.alt = p.phenomenon + ", counterfactual image, " + imFlat.modification.toLowerCase();
     iRev.src = imRev.src; iRev.alt = p.phenomenon + ", counterfactual image, " + imRev.modification.toLowerCase();
-    renderCredit($("vd-credit"), p.credit);
     var edgesReal = root.querySelectorAll(".vd-edge-real"), edgesRev = root.querySelectorAll(".vd-edge-rev");
 
     /* 1 The law ---------------------------------------------------- */
@@ -621,9 +601,6 @@
     body.appendChild(card);
 
     if (rec.anomaly) body.appendChild(renderReveal(item, rec));
-    var credit = el("p", "credit");
-    renderCredit(credit, item.credit);
-    body.appendChild(credit);
     focusQuiz();
   }
 

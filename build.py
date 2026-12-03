@@ -218,10 +218,31 @@ def save_image(row):
     return f"static/data/{row['image_id']}.webp"
 
 
-def credit(row):
-    return {"title": row["original_image_title"], "author": row["original_image_author"],
-            "license": row["original_image_license"], "license_url": row["original_image_license_url"],
-            "source_url": row["original_image_url"]}
+# The benchmark shuffles the options of every question; the quiz shows them in one fixed order on every image
+# (Silas 12-03): the substantive options first, in their released order, then the fixed closing options.
+CLOSING_OPTIONS = {
+    "anomaly": ["Yes, it is consistent.", "No, it is inconsistent.", "Cannot determine from the image and the context."],
+    "law": ["No law needs to differ", "A law not listed here"],
+    "form": ["None of the above"],
+}
+
+
+def fixed_order(q, parsed):
+    """The question's options in the fixed order, lettered A, B, ...; and the map from released to shown letters."""
+    closing = CLOSING_OPTIONS[q]
+
+    def rank(text):
+        for i, start in enumerate(closing):
+            if text.startswith(start):
+                return i
+        return -1
+
+    if q == "anomaly" and sorted(rank(o["text"]) for o in parsed["options"]) != [0, 1, 2]:
+        fail(f"unexpected Anomaly options: {parsed['options']}")
+    ordered = sorted(parsed["options"], key=lambda o: rank(o["text"]))  # stable: substantive options keep their order
+    letters = {o["letter"]: chr(ord("A") + i) for i, o in enumerate(ordered)}
+    options = [{"letter": letters[o["letter"]], "text": o["text"]} for o in ordered]
+    return {"question": parsed["question"], "options": options}, letters
 
 
 def read_counts(path):
@@ -242,8 +263,7 @@ def site_data(rows, items, counts):
     real = image_of(rows, hero["phenomenon_id"], hero["real"])
     cf = image_of(rows, hero["phenomenon_id"], hero["counterfactual"])
     data = {"models": EXPECTED["models"],
-            "hero": {"phenomenon": real["phenomenon"], "real": save_image(real), "counterfactual": save_image(cf),
-                     "credit": credit(real)},
+            "hero": {"phenomenon": real["phenomenon"], "real": save_image(real), "counterfactual": save_image(cf)},
             "playground": [], "quiz": []}
 
     for pid in items["playground"]:
@@ -255,7 +275,7 @@ def site_data(rows, items, counts):
             fail(f"{pid}: the Form question does not open as expected")
         question = form["question"][len(lead)].upper() + form["question"][len(lead) + 1:]
         entry = {"phenomenon": images[0]["phenomenon"], "discipline": images[0]["discipline"],
-                 "question": question, "credit": credit(images[0]), "images": []}
+                 "question": question, "images": []}
         for r in images:
             answer = next(o["text"] for o in form["options"] if o["letter"] == r["form_answer"])
             entry["images"].append({"src": save_image(r), "role": r["image_role"],
@@ -272,9 +292,12 @@ def site_data(rows, items, counts):
         for q in QUESTIONS:
             if real[f"{q}_question"] != cf[f"{q}_question"]:
                 fail(f"{pid}: the {q} question differs between its images")
+        shown_questions, relabel = {}, {}
+        for q in QUESTIONS:
+            shown_questions[q], relabel[q] = fixed_order(q, parse_question(real[f"{q}_question"]))
 
         def image_entry(r):
-            entry = {"src": save_image(r), "answers": {q: r[f"{q}_answer"] for q in QUESTIONS},
+            entry = {"src": save_image(r), "answers": {q: relabel[q][r[f"{q}_answer"]] for q in QUESTIONS},
                      "correct": None if counts is None else {q: counts[(r["image_id"], q)] for q in QUESTIONS}}
             if r["image_role"] == "counterfactual":
                 entry["modification"] = r["modification"]
@@ -283,8 +306,8 @@ def site_data(rows, items, counts):
         data["quiz"].append({
             "phenomenon": real["phenomenon"], "discipline": real["discipline"],
             "context": [line[2:] for line in real["context"].splitlines() if line.startswith("- ")],
-            "shown": shown["image_role"], "credit": credit(real),
-            "questions": {q: parse_question(real[f"{q}_question"]) for q in QUESTIONS},
+            "shown": shown["image_role"],
+            "questions": shown_questions,
             "images": {"real": image_entry(real), "counterfactual": image_entry(cf)}})
     return data
 

@@ -76,7 +76,6 @@
   <noscript><p class="note-js">The interactive parts of this page need JavaScript.</p></noscript>
 </section>
 </div>
-<p class="credit band-credit" id="hero-credit"></p>
 </div>
 
 <section class="video" {{video_hidden}}>
@@ -84,6 +83,15 @@
 </section>
 
 <main>
+
+<div class="page">
+
+<section class="text abstract">
+  <h2>Abstract</h2>
+  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
+</section>
+
+</div>
 
 <section class="change" id="change">
 <div class="inner">
@@ -177,7 +185,6 @@
             <span class="vd-edge vd-edge-rev vd-e-v" style="left:60%;top:30%">violet</span>
           </div>
         </div>
-        <p class="credit" id="vd-credit"></p>
       </section>
     </div>
 
@@ -201,6 +208,26 @@
   <div class="quiz" id="quiz" hidden></div>
 </div>
 </section>
+
+<div class="page">
+
+<section>
+  <h2 class="text">Forms of Scientific Reasoning</h2>
+  <figure class="wide card">
+  <img src="static/images/fig_reasoning_forms.webp" alt="Three forms of scientific reasoning, deduction, induction and abduction, illustrated on one rainbow in panels 1 to 3, and the counterfactual rainbow with reversed color order in panel 4.">
+  <figcaption><b>Forms of scientific reasoning.</b> An illustration of three representative forms of scientific reasoning (deduction, induction, and abduction) on one rainbow, whose colors are ordered by wavelength (panels 1–3). COSMOS poses counterfactual abduction by reversing this color order, as if the refractive index of water increased with wavelength, so that memorization of the real-world explanation fails (panel 4).</figcaption>
+</figure>
+</section>
+
+<section>
+  <h2 class="text">Benchmark Curation</h2>
+  <figure class="wide card">
+    <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
+    <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
+  </figure>
+</section>
+
+</div>
 
 <section class="compare" id="compare">
 <div class="inner">
@@ -230,24 +257,6 @@
 </section>
 
 <div class="page">
-
-<section class="text abstract">
-  <h2>Abstract</h2>
-  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
-</section>
-
-<figure class="wide teaser card">
-  <img src="static/images/fig_reasoning_forms.webp" alt="Three forms of scientific reasoning, deduction, induction and abduction, illustrated on one rainbow in panels 1 to 3, and the counterfactual rainbow with reversed color order in panel 4.">
-  <figcaption><b>Forms of scientific reasoning.</b> An illustration of three representative forms of scientific reasoning (deduction, induction, and abduction) on one rainbow, whose colors are ordered by wavelength (panels 1–3). COSMOS poses counterfactual abduction by reversing this color order, as if the refractive index of water increased with wavelength, so that memorization of the real-world explanation fails (panel 4).</figcaption>
-</figure>
-
-<section>
-  <h2 class="text">Benchmark Curation</h2>
-  <figure class="wide card">
-    <img src="static/images/fig_curation.webp" alt="The four steps of the COSMOS construction: phenomenon collection, law deduction, image generation and question design.">
-    <figcaption><b>Illustration of the COSMOS construction.</b> <b>(a) Phenomenon collection</b>: phenomena from Wikipedia are kept only if they are observable, attributable, discernible, and illustrable. <b>(b) Law deduction</b>: a model modifies the law of each phenomenon and deduces step by step how the scene should appear, once from text alone and once from a retrieved image, and the result is written as an <b>editing instruction</b> only when the two agree. <b>(c) Image generation</b>: from the original image that a human picks, the <b>AIGC model</b> renders the real and the counterfactual images. The <i>VLM as judge</i> has an image redrawn when the image does not show the change as designed or also alters other parts of the image, and the <i>human in the loop</i> admits the phenomenon or sends its design back to (b). <b>(d) Question design</b>: every image of a phenomenon receives the same context and three questions, which differ only in their correct answers.</figcaption>
-  </figure>
-</section>
 
 <section class="text" id="bibtex">
   <h2>BibTeX</h2>
