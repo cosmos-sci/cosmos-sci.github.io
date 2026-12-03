@@ -710,19 +710,34 @@
     var headRows = table.tHead.rows;
     var sortCol = -1, sortDir = 1;
 
-    /* Blue for Acc_real and red for Acc_cf: tint the headings and draw a bar under each value from the number in the cell. */
+    /* Blue dot before Acc_real, red dot before Acc_cf; a quiet heat tint behind each accuracy value and a bar in Acc_all, both drawn from the number in the cell. */
     for (var g = 0; g < 3; g++) {
       headRows[1].cells[g * 4].classList.add("r");
       headRows[1].cells[g * 4 + 1].classList.add("c");
     }
+    original.forEach(function (r) {
+      if (!r.classList.contains("group")) return;
+      var gl = el("span", "gl"), gt = r.cells[0];
+      while (gt.firstChild) gl.appendChild(gt.firstChild);
+      gt.appendChild(gl);
+    });
+    var starts = [1, 5, 9, 13];
+    starts.forEach(function (c) { if (c < 13) headRows[1].cells[c - 1].classList.add("gs"); });
+    for (var g2 = 1; g2 <= 3; g2++) headRows[0].cells[g2].classList.add("gs");
+    headRows[0].cells[headRows[0].cells.length - 1].classList.add("gs");
     modelRows.forEach(function (row) {
-      for (var g = 0; g < 3; g++) {
-        [[g * 4 + 1, "bar-r"], [g * 4 + 2, "bar-c"]].forEach(function (m) {
-          var td = row.cells[m[0]], v = parseFloat(td.textContent);
-          if (isNaN(v)) return;
-          td.classList.add("bar", m[1]);
-          td.style.setProperty("--v", String(Math.max(0, Math.min(100, v))));
-        });
+      starts.forEach(function (c) { row.cells[c].classList.add("gs"); });
+      for (var c = 1; c <= 13; c++) {
+        var td = row.cells[c];
+        if (td.classList.contains("delta")) continue;
+        var v = parseFloat(td.textContent);
+        if (isNaN(v)) continue;
+        var n = el("span", "n");
+        while (td.firstChild) n.appendChild(td.firstChild);
+        td.appendChild(n);
+        v = Math.max(0, Math.min(100, v));
+        if (c === 13) td.style.setProperty("--v", String(v));
+        else td.style.setProperty("--h", (0.02 + 0.15 * v / 100).toFixed(3));
       }
     });
 
@@ -766,7 +781,7 @@
         var on = h.col === sortCol;
         h.th.setAttribute("aria-sort", on ? (sortDir > 0 ? "ascending" : "descending") : "none");
         h.btn.classList.toggle("on", on);
-        h.btn.dataset.dir = on ? (sortDir > 0 ? "↑" : "↓") : "";
+        h.btn.dataset.dir = on ? (sortDir > 0 ? "▲" : "▼") : "";
       });
     }
     function paperOrder() {
