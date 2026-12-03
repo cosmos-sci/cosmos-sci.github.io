@@ -450,6 +450,149 @@ table.results { border-collapse: separate; border-spacing: 0; margin: 0 auto; fo
 .compare .caption { max-width: 960px; }
 
 
+
+/* ---------- Results: leaderboard, then findings ---------- */
+.compare .stats { margin-bottom: 4px; }
+.finding { max-width: 1100px; margin: 64px auto 0; }
+.finding h3 { font: 700 24px/1.3 var(--sans); letter-spacing: -0.01em; color: var(--head); margin: 0 0 10px; max-width: 900px; }
+.finding > p { font-size: 17px; line-height: 1.6; margin: 0 0 18px; max-width: 900px; }
+.finding > p.caption { font-size: 15px; margin: 14px 0 0; max-width: 960px; }
+.chart-card { position: relative; background: #fff; border: 1px solid #D5DDE7; border-radius: 14px; padding: 16px 18px 14px; box-shadow: var(--shadow); }
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 12px; }
+.chart-head .segmented { border-radius: 8px; }
+.chart-head .segmented button { padding: 7px 16px; font-size: 13.5px; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; font: 13.5px/1.3 var(--sans); color: var(--ink); }
+.legend sub { font-size: 0.72em; }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+#human-legend { margin-bottom: 14px; }
+.dot, .swatch { display: inline-block; flex: none; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot.real, .pt.real { background: var(--real); }
+.dot.cf, .pt.cf { background: var(--cf); }
+.swatch { width: 14px; height: 14px; border-radius: 3px; }
+.swatch.k-ok, .seg.k-ok { background: var(--ok); }
+.swatch.k-real, .seg.k-real { background: var(--real); }
+.swatch.k-other, .seg.k-other { background: #98A3AE; }
+.swatch.k-none, .seg.k-none { background: #DCE1E7; box-shadow: inset 0 0 0 1px #BCC5CE; }
+.swatch.image, .ob.image { background: #8FA0B3; }
+.swatch.oracle, .ob.oracle { background: var(--head); }
+.swatch.multi { background: #8A97A3; }
+.swatch.single { width: 14px; height: 3px; border-radius: 0; background: var(--ink); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #8A97A3; }
+
+/* A row: the model's name, then the plot on a 0 to 100% scale */
+.crow { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; min-height: 32px; }
+.crow .lab { display: flex; align-items: center; gap: 7px; min-width: 0; padding-right: 10px; font: 13.5px/1.25 var(--sans); color: var(--ink); }
+.crow .lab .icon { flex: none; height: 15px; width: 18px; object-fit: contain; }
+.crow .nm { min-width: 0; overflow-wrap: anywhere; }
+.plot { position: relative; height: 100%; min-height: 32px; margin: 0 40px 0 34px; background: linear-gradient(to right, #E6EAEF 1px, transparent 1px) 0 0 / 25% 100% repeat-x; border-right: 1px solid #E6EAEF; }
+.crow:not(.axis):hover .plot { background-color: #F7F9FB; }
+.crow.axis { min-height: 22px; }
+.crow.axis .plot { min-height: 22px; background: none; border: 0; }
+.tick { position: absolute; top: 2px; transform: translateX(-50%); font: 12px var(--sans); color: var(--ink-two); }
+.crow.tall { min-height: 62px; }
+.crow.tall .plot { min-height: 62px; }
+
+/* Finding 1: dumbbells */
+.link { position: absolute; top: 50%; height: 4px; margin-top: -2px; background: #B9C4D0; border-radius: 2px; }
+.pt { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.pv { position: absolute; top: 50%; transform: translateY(-50%); font: 600 12px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv.real { color: var(--real-dk); }
+.pv.cf { color: var(--cf-dk); }
+.pv.left { margin-left: -12px; transform: translate(-100%, -50%); }
+.pv.right { margin-left: 12px; }
+
+/* Finding 2: stacked bars */
+.plot.bars { display: flex; margin-top: 4px; margin-bottom: 4px; height: 24px; min-height: 24px; align-self: center; background: none; border: 0; }
+.seg { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; min-width: 0; box-shadow: inset -1px 0 0 #fff; cursor: default; }
+.seg:first-child { border-radius: 4px 0 0 4px; }
+.seg:last-child { border-radius: 0 4px 4px 0; box-shadow: none; }
+.seg .sl { font: 600 11.5px var(--sans); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; pointer-events: none; }
+.seg.k-other .sl, .seg.k-none .sl { color: var(--ink); }
+.seg:focus-visible { outline: 3px solid #F2B531; outline-offset: 1px; z-index: 2; }
+.seg:hover { filter: brightness(0.94); }
+.tip { position: absolute; z-index: 5; transform: translateX(-50%); padding: 6px 10px; background: var(--navy); color: #fff; font: 600 12.5px/1.3 var(--sans); border-radius: 8px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(11, 29, 51, 0.3); }
+.crow:has(.plot.bars) { min-height: 34px; }
+
+/* Finding 3: image against oracle description */
+.crow.tall .plot { background: linear-gradient(to right, #E6EAEF 1px, transparent 1px) 0 0 / 25% 100% repeat-x; }
+.ob { position: absolute; left: 0; height: 20px; border-radius: 0 4px 4px 0; }
+.ob.image { top: 8px; }
+.ob.oracle { top: 34px; }
+.ov { position: absolute; margin-left: 8px; font: 600 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); line-height: 20px; }
+.ov.image { top: 8px; }
+.ov.oracle { top: 34px; }
+.table-scroll.mini { margin-top: 14px; box-shadow: none; }
+.oracle-table .gs { border-left: 1px solid #D5DDE7; }
+.oracle-table td { background: #fff; }
+.oracle-table tbody td.all { padding-left: 14px; text-align: center; }
+.oracle-table td.all::before, .oracle-table td.all::after { display: none; }
+.oracle-table tbody td.model, .oracle-table td.variant { white-space: nowrap; text-align: left; }
+.oracle-table tbody tr:nth-child(even) td { border-bottom: 1px solid #D5DDE7; }
+.oracle-table td[rowspan] { vertical-align: middle; }
+#oracle-toggle { border: 1px solid var(--rule); background: #fff; padding: 7px 14px; }
+#oracle-toggle[aria-expanded="true"] { background: var(--head); color: #fff; border-color: var(--head); }
+
+/* The human study: grouped bars; multi-turn is the bar, single-turn the tick */
+#human-chart { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 6px; }
+.yaxis { position: relative; height: 300px; margin-top: 18px; }
+.yaxis span { position: absolute; right: 0; transform: translateY(50%); font: 12px var(--sans); color: var(--ink-two); }
+.hgroups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; }
+.xaxis { display: none; }
+.hgroup { min-width: 0; }
+.hbars { display: flex; align-items: stretch; gap: 6px; height: 300px; margin-top: 18px; border-bottom: 1px solid #BCC5CE; background: linear-gradient(to top, #E6EAEF 1px, transparent 1px) 0 0 / 100% 25% repeat-y; background-position: 0 100%; border-top: 1px solid #E6EAEF; }
+.hbar { flex: 1 1 0; min-width: 0; position: relative; }
+.hb-name { display: none; }
+.hb-track { position: absolute; inset: 0; }
+.hb-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--v); background: var(--c); border-radius: 4px 4px 0 0; }
+.hb-val { position: absolute; left: 50%; bottom: var(--v); transform: translateX(-50%); padding-bottom: 3px; font: 700 12px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.hb-tick { position: absolute; left: -3px; right: -3px; bottom: var(--s); height: 3px; margin-bottom: -1px; background: var(--ink); box-shadow: 0 0 0 1.5px #fff; }
+.hb-sv { position: absolute; left: 50%; bottom: var(--s); transform: translateX(-50%); margin-bottom: 4px; font: 600 11px var(--sans); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+.hg-title { order: 2; margin: 8px 0 0; text-align: center; font: 700 15px var(--sans); color: var(--head); }
+.hgroup { display: flex; flex-direction: column; }
+.hgroup .hbars { order: 1; }
+
+@media (max-width: 760px) {
+  .finding { margin-top: 48px; }
+  .finding h3 { font-size: 20px; }
+  .finding > p { font-size: 16px; }
+  .chart-card { padding: 12px 10px 10px; }
+  .crow { grid-template-columns: 112px minmax(0, 1fr); }
+  .crow .lab { font-size: 12px; gap: 5px; padding-right: 6px; }
+  .crow .lab .icon { width: 14px; height: 13px; }
+  .plot { margin: 0 32px 0 26px; }
+  .tick { font-size: 10.5px; }
+  .pv { font-size: 11px; }
+  .seg .sl { font-size: 10.5px; }
+  .ov { font-size: 12px; }
+  .oracle-table { font-size: 12.5px; }
+  .table-scroll.mini { padding-left: 0; padding-right: 0; }
+  /* Human study on a phone: horizontal bars, one group under another */
+  #human-chart { display: block; }
+  .yaxis { display: none; }
+  .hgroups { display: block; position: relative; }
+  .xaxis { display: block; position: relative; height: 18px; margin-left: 116px; margin-right: 34px; }
+  .xaxis span { position: absolute; top: 0; transform: translateX(-50%); font: 10.5px var(--sans); color: var(--ink-two); }
+  .hgroup { margin-bottom: 14px; }
+  .hg-title { order: 0; text-align: left; margin: 0 0 4px; }
+  .hgroup .hbars { order: 0; display: flex; flex-direction: column; height: auto; margin: 0; gap: 3px; border: 0; background: none; }
+  .hbar { flex: none; display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; height: 24px; }
+  .hb-name { display: block; font: 12px/1.15 var(--sans); padding-right: 6px; color: var(--ink); }
+  .hb-track { position: relative; inset: auto; height: 100%; margin-right: 34px; background: linear-gradient(to right, #E6EAEF 1px, transparent 1px) 0 0 / 25% 100% repeat-x; border-right: 1px solid #E6EAEF; }
+  .hb-fill { right: auto; top: 3px; bottom: 3px; height: auto; width: var(--v); border-radius: 0 4px 4px 0; }
+  .hb-val { left: var(--v); bottom: auto; top: 50%; transform: translateY(-50%); padding: 0 0 0 5px; font-size: 11.5px; }
+  .hb-tick { left: var(--s); right: auto; top: 0; bottom: 0; width: 3px; height: auto; margin: 0 0 0 -1px; }
+  .hb-sv { left: var(--s); bottom: auto; top: 50%; transform: translate(calc(-100% - 5px), -50%); margin: 0; font-size: 10.5px; }
+  .hb-sv.after { transform: translate(5px, -50%); }
+  /* The leaderboard on a phone: tighter cells, no bar in Acc_all, so more of the table shows */
+  .results th, .results td { padding: 7px 6px; }
+  .results td.all { min-width: 0; padding-left: 10px; }
+  .results td.all::before, .results td.all::after { display: none; }
+  .results th.model, .results td.model { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg, .crow .plot { transition: none; }
+}
+
 /* ---------- BibTeX and footer ---------- */
 .bibtex { position: relative; }
 .bibtex pre { background: #F4F6F9; color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; margin: 0; overflow-x: auto; font: 13.5px/1.5 Consolas, "SFMono-Regular", Menlo, monospace; }

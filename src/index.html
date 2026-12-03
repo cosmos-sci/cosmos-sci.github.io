@@ -91,7 +91,10 @@
 
 <section class="text abstract">
   <h2>Abstract</h2>
-  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>. Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone. To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken). Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
+  <p>Most scientific discoveries begin with abduction&mdash;identifying an anomaly and then formulating a hypothesis to explain it. Humans observe such anomalies most naturally through vision, as when the positron was discovered in a cloud-chamber photograph. However, testing whether vision-language models (VLMs) can reason in this way poses two obstacles: familiar phenomena can be explained from <b>memorized</b> knowledge, and arbitrary visual anomalies are not scientifically <b>explainable</b>.</p>
+  <p>Motivated by this, we introduce the <b>Counterfactual Scientific Multimodal Space (COSMOS)</b>, a testbed for visually grounded scientific reasoning with {{n_questions}} questions on {{n_images}} real and counterfactual images across {{n_disciplines_word}} natural sciences. COSMOS is built by &ldquo;Visual Deduction&rdquo;: first modifying a scientific law (e.g., letting the refractive index of water increase with wavelength), then inferring how the modified law would manifest in real-world images (a rainbow whose colors appear in reverse order), making the resulting anomalies explainable yet impossible to resolve through memorization alone.</p>
+  <p>To fully diagnose VLMs' capabilities, we ask three separate questions about every image: &ldquo;Anomaly&rdquo; (whether the scene obeys real-world laws), &ldquo;Law&rdquo; (which law has changed), and &ldquo;Form&rdquo; (what form it has taken).</p>
+  <p>Across {{n_models_word}} VLMs, we find that (i) scientific reasoning in counterfactual worlds is substantially harder than in the real world, (ii) VLMs' scientific reasoning is biased toward real-world priors: most of their wrong answers on counterfactual images give the real-world answer, and (iii) VLMs struggle to recognize and accept anomalies in images. The main bottleneck lies in grounding scientific reasoning in visual perception.</p>
 </section>
 
 </div>
@@ -234,7 +237,7 @@
 
 <section class="compare" id="compare">
 <div class="inner">
-  <h2 class="text">Main Results</h2>
+  <h2 class="text">Results</h2>
   <ul class="stats">
     <li><span class="value">{{n_disciplines}}</span><span class="label">natural sciences</span></li>
     <li><span class="value">{{n_phenomena}}</span><span class="label">phenomena</span></li>
@@ -244,7 +247,8 @@
   </ul>
   <div class="table-tools" id="table-tools" hidden>
     <div class="segmented" id="view-switch" role="group" aria-label="Questions shown">
-      <button type="button" data-view="all" aria-pressed="true">All</button>
+      <button type="button" data-view="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-view="all" aria-pressed="false">All</button>
       <button type="button" data-view="1" aria-pressed="false">Anomaly</button>
       <button type="button" data-view="2" aria-pressed="false">Law</button>
       <button type="button" data-view="3" aria-pressed="false">Form</button>
@@ -256,6 +260,53 @@
 {{results_table}}
   </div>
   <p class="caption"><b>Main results (%).</b> {{N_models_word}} VLMs on all pairs of COSMOS. Acc<sub>real</sub> and Acc<sub>cf</sub> are the accuracy of a question on the real and on the counterfactual images, Acc<sub>both</sub> is the share of pairs on which it is answered correctly on both images, and Acc<sub>all</sub> is the share of pairs on which all three questions are answered correctly on both images. &Delta; = Acc<sub>real</sub> &minus; Acc<sub>cf</sub>: a large &Delta; means a model falls back on the real-world answer, and a negative &Delta; that it readily calls scenes anomalous. The best model of each column is in bold.</p>
+
+  <article class="finding" id="finding-1">
+    <h3>Scientific reasoning in counterfactual worlds is substantially harder than in the real world</h3>
+    <p>Most models were less accurate on counterfactual images: {{fewer_cf_anomaly}} of the {{n_models_word}} on Anomaly, {{fewer_cf_law}} on Law, and {{fewer_cf_form}} on Form. Even the best-performing model, {{best_model}}, achieved an Acc<sub>all</sub> of only {{best_all}}%.</p>
+    <div class="chart-card" id="chart-gap" hidden>
+      <div class="chart-head">
+        <div class="segmented" id="gap-switch" role="group" aria-label="Question shown"></div>
+        <ul class="legend" aria-hidden="true"><li><i class="dot real"></i><span>Acc<sub>real</sub></span></li><li><i class="dot cf"></i><span>Acc<sub>cf</sub></span></li></ul>
+      </div>
+      <div class="chart" id="gap-chart"></div>
+    </div>
+  </article>
+
+  <article class="finding" id="finding-2">
+    <h3>VLMs&rsquo; scientific reasoning is biased toward real-world priors</h3>
+    <p>Across diverse models, most wrong answers on counterfactual images gave the real-world answer on each of the three questions, far more often than chance would predict.</p>
+    <div class="chart-card" id="chart-bias" hidden>
+      <div class="chart-head">
+        <div class="segmented" id="bias-switch" role="group" aria-label="Question shown"></div>
+        <ul class="legend" id="bias-legend"></ul>
+      </div>
+      <div class="chart" id="bias-chart"></div>
+      <div class="tip" id="bias-tip" role="presentation" hidden></div>
+    </div>
+  </article>
+
+  <article class="finding" id="finding-3">
+    <h3>The main bottleneck lies in grounding scientific reasoning in visual perception</h3>
+    <p>To test this, we replaced each image with an oracle description, a text that states the appearance derived for the image during law deduction. With oracle descriptions, the ablation models recognized most anomalies, and the Acc<sub>all</sub> of every ablation model more than doubled.</p>
+    <div class="chart-card" id="chart-oracle" hidden>
+      <div class="chart-head">
+        <ul class="legend" aria-hidden="true"><li><i class="swatch image"></i>Image</li><li><i class="swatch oracle"></i>Oracle description</li></ul>
+        <button type="button" class="reset" id="oracle-toggle" aria-expanded="false" aria-controls="oracle-table-wrap">Show the table</button>
+      </div>
+      <div class="chart" id="oracle-chart"></div>
+      <div class="table-scroll mini" id="oracle-table-wrap" hidden></div>
+    </div>
+  </article>
+
+  <article class="finding" id="finding-4">
+    <h3>Human study: how do VLMs compare with undergraduates?</h3>
+    <div class="chart-card" id="chart-human" hidden>
+      <ul class="legend" id="human-legend"></ul>
+      <div class="chart" id="human-chart"></div>
+    </div>
+    <p class="caption">Acc<sub>both</sub> on each question and Acc<sub>all</sub> (All) of the participants, Claude Fable 5.2 and the ablation models on the <span id="human-n"></span> questionnaires the participants completed. Each model&rsquo;s bars show it answering a whole questionnaire in one conversation (multi-turn), and the tick on each bar shows it answering each question in a separate call (single-turn).</p>
+  </article>
 </div>
 </section>
 

@@ -797,14 +797,22 @@
       Array.prototype.forEach.call($("view-switch").children, function (b) {
         b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === v));
       });
-      var shown = function (col) { return v === "all" || col === 0 || col === 13 || Math.ceil(col / 4) === Number(v); };
+      var overview = v === "overview";
+      var shown = function (col) {
+        if (col === 0 || col === 13) return true;
+        if (overview) return (col - 1) % 4 < 2;
+        return v === "all" || Math.ceil(col / 4) === Number(v);
+      };
       Array.prototype.forEach.call(table.rows, function (row) {
         if (row.classList.contains("group")) return;
         var cells = row.cells;
         if (row.parentNode === table.tHead) {
           if (row === headRows[0]) {
             /* Model, three group headers, All */
-            for (var g = 1; g <= 3; g++) cells[g].hidden = !(v === "all" || Number(v) === g);
+            for (var g = 1; g <= 3; g++) {
+              cells[g].hidden = !(v === "all" || overview || Number(v) === g);
+              cells[g].colSpan = overview ? 2 : 4;
+            }
           } else {
             for (var k = 0; k < cells.length; k++) cells[k].hidden = !shown(k + 1);
           }
@@ -813,15 +821,346 @@
         }
       });
       table.querySelectorAll("tr.group td").forEach(function (td) {
-        td.colSpan = v === "all" ? 14 : 7;
+        td.colSpan = v === "all" ? 14 : overview ? 8 : 7;
       });
-      if (sortCol > 0 && sortCol < 13 && !shown(sortCol)) paperOrder();
+      if (sortCol > 0 && sortCol < 13 && !shown(sortCol)) { sortCol = 13; sortDir = -1; applySort(); }
     }
     Array.prototype.forEach.call($("view-switch").children, function (b) {
       b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
     });
     tools.hidden = false;
-    mark();
+    /* The leaderboard opens as the Overview, best Acc_all first. */
+    setView("overview");
+    sortCol = 13; sortDir = -1;
+    applySort();
+  }
+
+
+  /* ---------- Results: the findings' charts, drawn from data.results ---------- */
+  var QCOL = { anomaly: 0, law: 4, form: 8 }; /* the table's first cell (Acc_real) of each question; Acc_cf follows it */
+  var SERIES_COLORS = ["#1F3A5F", "#6B4FB0", "#A5651A", "#2A8579", "#5F6B76"];
+  var KIND_CLASS = { "correct": "k-ok", "real-world answer": "k-real", "other wrong option": "k-other", "abstention or no answer": "k-none" };
+  var KIND_LABEL = { "correct": "Correct", "real-world answer": "Real-world answer", "other wrong option": "Other wrong option", "abstention or no answer": "Abstention or no answer" };
+
+  function num(s) { return parseFloat(String(s)); }
+  function sortedModels() {
+    var names = Object.keys(data.results.models);
+    return names.sort(function (a, b) { return num(data.results.models[b].values[12]) - num(data.results.models[a].values[12]); });
+  }
+  function modelLabel(name) {
+    var lab = el("span", "lab");
+    var img = el("img", "icon");
+    img.src = "static/images/icons/" + data.results.models[name].icon + ".svg";
+    img.alt = "";
+    lab.appendChild(img);
+    lab.appendChild(el("span", "nm", name));
+    return lab;
+  }
+  function axisRow(withLabel) {
+    var row = el("div", "crow axis");
+    row.setAttribute("aria-hidden", "true");
+    row.appendChild(el("span", "lab"));
+    var plot = el("div", "plot");
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      var tk = el("span", "tick", t + "%");
+      tk.style.left = t + "%";
+      plot.appendChild(tk);
+    });
+    row.appendChild(plot);
+    return row;
+  }
+  function switcher(box, current, onPick) {
+    clear(box);
+    QUESTIONS.forEach(function (q) {
+      var b = el("button", null, q[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(q[0] === current));
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(box.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+        onPick(q[0]);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* Finding 1: Acc_real and Acc_cf of every model, one dumbbell per model */
+  function initGap() {
+    var card = $("chart-gap"), chart = $("gap-chart");
+    function draw(q) {
+      clear(chart);
+      var names = sortedModels(), qLabel = QUESTIONS.filter(function (x) { return x[0] === q; })[0][1];
+      chart.setAttribute("role", "group");
+      chart.setAttribute("aria-label", "Dumbbell chart of Acc_real and Acc_cf on " + qLabel + " for " + names.length + " models, from the highest Acc_all to the lowest, on a scale from 0 to 100 percent.");
+      chart.appendChild(axisRow());
+      names.forEach(function (name) {
+        var v = data.results.models[name].values, r = num(v[QCOL[q]]), c = num(v[QCOL[q] + 1]);
+        var row = el("div", "crow");
+        row.setAttribute("role", "img");
+        row.setAttribute("aria-label", name + ": Acc_real " + v[QCOL[q]] + ", Acc_cf " + v[QCOL[q] + 1]);
+        row.appendChild(modelLabel(name));
+        var plot = el("div", "plot");
+        var line = el("span", "link");
+        line.style.left = Math.min(r, c) + "%";
+        line.style.width = Math.abs(r - c) + "%";
+        plot.appendChild(line);
+        [["real", r, v[QCOL[q]]], ["cf", c, v[QCOL[q] + 1]]].forEach(function (d) {
+          var right = d[1] >= (d[0] === "real" ? c : r);
+          var dot = el("span", "pt " + d[0]);
+          dot.style.left = d[1] + "%";
+          plot.appendChild(dot);
+          var val = el("span", "pv " + d[0] + (right ? " right" : " left"), d[2]);
+          val.style.left = d[1] + "%";
+          plot.appendChild(val);
+        });
+        row.appendChild(plot);
+        chart.appendChild(row);
+      });
+    }
+    switcher($("gap-switch"), "form", draw);
+    draw("form");
+    card.hidden = false;
+  }
+
+  /* Finding 2 (and the human study) share one hover and focus note */
+  function makeTip(card) {
+    var tip = card.querySelector(".tip");
+    function show(target, text) {
+      tip.textContent = text;
+      tip.hidden = false;
+      var c = card.getBoundingClientRect(), t = target.getBoundingClientRect();
+      var x = t.left - c.left + t.width / 2, w = tip.offsetWidth;
+      x = Math.max(w / 2 + 6, Math.min(c.width - w / 2 - 6, x));
+      tip.style.left = x + "px";
+      tip.style.top = (t.top - c.top - tip.offsetHeight - 8) + "px";
+    }
+    function hide() { tip.hidden = true; }
+    return { show: show, hide: hide };
+  }
+
+  /* Finding 2: what each model answered on the 1,002 counterfactual images of a question */
+  function initBias() {
+    var card = $("chart-bias"), chart = $("bias-chart"), tip = makeTip(card);
+    var kinds = Object.keys(KIND_CLASS);
+    var legend = $("bias-legend");
+    legend.setAttribute("aria-hidden", "true");
+    kinds.forEach(function (k) {
+      var li = el("li");
+      li.appendChild(el("i", "swatch " + KIND_CLASS[k]));
+      li.appendChild(document.createTextNode(KIND_LABEL[k]));
+      legend.appendChild(li);
+    });
+    function fits() {
+      Array.prototype.forEach.call(chart.querySelectorAll(".seg"), function (seg) {
+        var t = seg.firstChild;
+        if (t) t.style.visibility = seg.clientWidth >= t.offsetWidth + 8 ? "visible" : "hidden";
+      });
+    }
+    function draw(q) {
+      clear(chart);
+      tip.hide();
+      var names = sortedModels(), qLabel = QUESTIONS.filter(function (x) { return x[0] === q; })[0][1];
+      chart.setAttribute("role", "group");
+      chart.setAttribute("aria-label", "Stacked bars of the answers of " + names.length + " models on the counterfactual images of " + qLabel + ", split into correct, real-world answer, other wrong option, and abstention or no answer, from the highest Acc_all to the lowest.");
+      chart.appendChild(axisRow());
+      names.forEach(function (name) {
+        var a = data.results.answers[name][q];
+        var total = kinds.reduce(function (s, k) { return s + a[k]; }, 0);
+        var row = el("div", "crow");
+        row.appendChild(modelLabel(name));
+        var plot = el("div", "plot bars");
+        kinds.forEach(function (k) {
+          if (!a[k]) return;
+          var text = KIND_LABEL[k] + ": " + a[k] + " of " + total.toLocaleString("en-US");
+          var seg = el("span", "seg " + KIND_CLASS[k]);
+          seg.style.width = (100 * a[k] / total) + "%";
+          seg.dataset.count = a[k];
+          seg.tabIndex = 0;
+          seg.setAttribute("role", "img");
+          seg.setAttribute("aria-label", name + ", " + text);
+          seg.appendChild(el("span", "sl", (100 * a[k] / total).toFixed(1)));
+          seg.addEventListener("mouseenter", function () { tip.show(seg, name + " · " + text); });
+          seg.addEventListener("focus", function () { tip.show(seg, name + " · " + text); });
+          seg.addEventListener("mouseleave", tip.hide);
+          seg.addEventListener("blur", tip.hide);
+          plot.appendChild(seg);
+        });
+        row.appendChild(plot);
+        chart.appendChild(row);
+      });
+      fits();
+    }
+    switcher($("bias-switch"), "form", draw);
+    card.hidden = false;
+    draw("form");
+    fits();
+    window.addEventListener("resize", fits);
+  }
+
+  /* Finding 3: Acc_all of the ablation models with the image and with its oracle description */
+  function initOracle() {
+    var card = $("chart-oracle"), chart = $("oracle-chart"), wrap = $("oracle-table-wrap");
+    var models = data.results.oracle;
+    chart.setAttribute("role", "group");
+    chart.setAttribute("aria-label", "Bars of the Acc_all of " + models.length + " ablation models with the image and with the oracle description, on a scale from 0 to 100 percent.");
+    chart.appendChild(axisRow());
+    models.forEach(function (m) {
+      var row = el("div", "crow tall");
+      row.setAttribute("role", "img");
+      row.setAttribute("aria-label", m.model + ": Acc_all " + m.image[9] + " with the image, " + m.oracle[9] + " with the oracle description");
+      var lab = el("span", "lab");
+      var img = el("img", "icon");
+      img.src = "static/images/icons/" + m.icon + ".svg";
+      img.alt = "";
+      lab.appendChild(img);
+      lab.appendChild(el("span", "nm", m.model));
+      row.appendChild(lab);
+      var plot = el("div", "plot");
+      [["image", m.image[9]], ["oracle", m.oracle[9]]].forEach(function (d) {
+        var bar = el("span", "ob " + d[0]);
+        bar.style.width = num(d[1]) + "%";
+        plot.appendChild(bar);
+        var val = el("span", "ov " + d[0], d[1]);
+        val.style.left = num(d[1]) + "%";
+        plot.appendChild(val);
+      });
+      row.appendChild(plot);
+      chart.appendChild(row);
+    });
+
+    /* The paper's table: the image and the oracle description, three accuracies on each question and Acc_all */
+    var t = el("table", "results oracle-table");
+    var head = el("thead");
+    head.innerHTML = '<tr><th rowspan="2" class="model">Model</th><th rowspan="2" class="variant"></th>' +
+      '<th colspan="3">Anomaly</th><th colspan="3">Law</th><th colspan="3">Form</th><th rowspan="2" class="all">Acc<sub>all</sub></th></tr>' +
+      '<tr>' + '<th>Acc<sub>real</sub></th><th>Acc<sub>cf</sub></th><th class="both">Acc<sub>both</sub></th>'.repeat(3) + '</tr>';
+    t.appendChild(head);
+    var body = el("tbody");
+    models.forEach(function (m) {
+      [["image", "Image"], ["oracle", "Oracle description"]].forEach(function (kind, i) {
+        var tr = el("tr");
+        if (i === 0) {
+          var td = el("td", "model");
+          td.rowSpan = 2;
+          var ic = el("img", "icon");
+          ic.src = "static/images/icons/" + m.icon + ".svg";
+          ic.alt = "";
+          td.appendChild(ic);
+          td.appendChild(document.createTextNode(m.model));
+          tr.appendChild(td);
+        }
+        tr.appendChild(el("td", "variant", kind[1]));
+        m[kind[0]].forEach(function (value, j) {
+          var cell = el("td", j === 9 ? "all" : j % 3 === 0 ? "gs" : "", value);
+          tr.appendChild(cell);
+        });
+        body.appendChild(tr);
+      });
+    });
+    t.appendChild(body);
+    wrap.appendChild(t);
+    var toggle = $("oracle-toggle");
+    toggle.addEventListener("click", function () {
+      var open = wrap.hidden;
+      wrap.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    card.hidden = false;
+  }
+
+  /* The human study: participants and four models on each question; the bar is multi-turn, the tick single-turn */
+  function initHuman() {
+    var card = $("chart-human"), chart = $("human-chart"), h = data.results.human;
+    var n = $("human-n");
+    if (n) n.textContent = h.questionnaires;
+    var names = Object.keys(h.rows);
+    var measures = [["anomaly", "Anomaly"], ["law", "Law"], ["form", "Form"], ["all", "All"]];
+    var legend = $("human-legend");
+    legend.setAttribute("aria-hidden", "true");
+    names.forEach(function (name, i) {
+      var li = el("li");
+      var sw = el("i", "swatch");
+      sw.style.background = SERIES_COLORS[i];
+      li.appendChild(sw);
+      li.appendChild(document.createTextNode(name === "Human" ? "Participants" : name));
+      legend.appendChild(li);
+    });
+    var lm = el("li"); lm.appendChild(el("i", "swatch multi")); lm.appendChild(document.createTextNode("Multi-turn")); legend.appendChild(lm);
+    var ls = el("li"); ls.appendChild(el("i", "swatch single")); ls.appendChild(document.createTextNode("Single-turn")); legend.appendChild(ls);
+
+    chart.setAttribute("role", "group");
+    chart.setAttribute("aria-label", "Grouped bars of Acc_both on Anomaly, Law and Form and of Acc_all for the participants and four models; each model's bar is multi-turn and the tick on it is single-turn, on a scale from 0 to 100 percent.");
+    var yaxis = el("div", "yaxis");
+    yaxis.setAttribute("aria-hidden", "true");
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      var s = el("span", null, t + "%");
+      s.style.bottom = t + "%";
+      yaxis.appendChild(s);
+    });
+    var groups = el("div", "hgroups");
+    var xaxis = el("div", "xaxis");
+    xaxis.setAttribute("aria-hidden", "true");
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      var s = el("span", null, t + "%");
+      s.style.left = t + "%";
+      xaxis.appendChild(s);
+    });
+    groups.appendChild(xaxis);
+    measures.forEach(function (m) {
+      var g = el("div", "hgroup");
+      g.appendChild(el("p", "hg-title", m[1]));
+      var bars = el("div", "hbars");
+      names.forEach(function (name, i) {
+        var person = name === "Human";
+        var multi = person ? h.rows[name].person[m[0]] : h.rows[name].multi[m[0]];
+        var single = person ? null : h.rows[name].single[m[0]];
+        var bar = el("div", "hbar");
+        bar.setAttribute("role", "img");
+        bar.setAttribute("aria-label", (person ? "Participants" : name) + ", " + m[1] + ": " + (person ? multi : "multi-turn " + multi + ", single-turn " + single));
+        bar.style.setProperty("--c", SERIES_COLORS[i]);
+        bar.appendChild(el("span", "hb-name", person ? "Participants" : name));
+        var track = el("span", "hb-track");
+        var fill = el("span", "hb-fill");
+        fill.style.setProperty("--v", num(multi) + "%");
+        track.appendChild(fill);
+        var val = el("span", "hb-val", multi);
+        val.style.setProperty("--v", num(multi) + "%");
+        track.appendChild(val);
+        if (single !== null) {
+          var tick = el("span", "hb-tick");
+          tick.style.setProperty("--s", num(single) + "%");
+          track.appendChild(tick);
+          var sv = el("span", "hb-sv", single);
+          sv.style.setProperty("--s", num(single) + "%");
+          track.appendChild(sv);
+        }
+        bar.appendChild(track);
+        bars.appendChild(bar);
+      });
+      g.appendChild(bars);
+      groups.appendChild(g);
+    });
+    chart.appendChild(yaxis);
+    chart.appendChild(groups);
+    card.hidden = false;
+    /* A single-turn value goes beside its tick, on the side that has room for it. */
+    function placeSingles() {
+      Array.prototype.forEach.call(chart.querySelectorAll(".hbar"), function (bar) {
+        var sv = bar.querySelector(".hb-sv"), track = bar.querySelector(".hb-track");
+        if (!sv || getComputedStyle(bar).display !== "grid") { if (sv) sv.classList.remove("after"); return; }
+        sv.classList.remove("after");
+        if (sv.getBoundingClientRect().left < track.getBoundingClientRect().left + 2) sv.classList.add("after");
+      });
+    }
+    placeSingles();
+    window.addEventListener("resize", placeSingles);
+  }
+
+  function initCharts() {
+    if (!data.results) return;
+    initGap();
+    initBias();
+    initOracle();
+    initHuman();
   }
 
   /* ---------- BibTeX copy ---------- */
@@ -856,5 +1195,6 @@
     initSlider();
     initDeduction();
     initQuiz();
+    initCharts();
   }
 })();

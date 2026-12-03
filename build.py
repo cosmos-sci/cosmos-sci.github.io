@@ -8,6 +8,10 @@ Every number on the page is read from the paper's results folder, never typed in
 
   image-correct-counts/per_image.csv
                               how many of the nineteen models answered each question correctly on each image
+  round2-core/numbers.csv     (fig:errors) what each model answered on the counterfactual images of each question
+  perception-split/tab-caption.tex
+                              the ablation models with the image and with its oracle description
+  figure-human/numbers.csv    (e54) the participants of the human study against four models
 
 The images, contexts, questions and correct answers of the interactive sections come from the released dataset
 (its parquet files), chosen in src/items.json. The totals of the release are fixed below; the build stops if the
@@ -55,7 +59,7 @@ RASTER_FIGURES = {
 LOGO_HEIGHT = 256  # the COSMOS logo, a PNG with transparency
 VENDOR_ICONS = ["claude", "openai", "gemini", "qwen", "hunyuan", "deepseek", "kimi", "gemma", "zai", "minimax", "xiaomi"]
 
-NUMBER_WORDS = {5: "five", 19: "nineteen"}
+NUMBER_WORDS = {5: "five", 12: "twelve", 14: "fourteen", 19: "nineteen"}
 DISCIPLINES = ["Physics", "Chemistry", "Biology", "Earth science", "Astronomy"]
 
 
@@ -312,6 +316,109 @@ def site_data(rows, items, counts):
     return data
 
 
+# What a model answered on the counterfactual images of a question (fig:errors), by kind.
+ANSWER_KINDS = ("correct", "real-world answer", "other wrong option", "abstention or no answer")
+RESULT_QUESTIONS = {"Anomaly Detection": "anomaly", "Law Attribution": "law", "Form Identification": "form"}
+HUMAN_MODELS = {"Human", "Claude Fable 5.2", "Claude Opus 5.5", "GPT-6 Luna", "Qwen3.8-27B"}
+HUMAN_QUESTIONNAIRES = 215
+ABLATION_MODELS = 3
+
+
+def model_key(name):
+    """One spelling for the two ways the results files name a model (Opus 5.5, Claude Opus 5.5; GLM 5.3 Flash,
+    GLM-5.3-Flash)."""
+    return name.lower().removeprefix("claude ").replace("-", " ")
+
+
+def table_models(rows):
+    """The table's model rows as {name: {icon, values}} (values: the thirteen cells, as printed)."""
+    return {r[2]: {"icon": r[1], "values": [v for v, _ in r[3]]} for r in rows if r[0] == "model"}
+
+
+def read_answers(numbers_csv, models):
+    """fig:errors: for each model and question, how its answers on the counterfactual images split by kind.
+    Checked against the table: the correct answers give its Acc_cf exactly."""
+    names = {model_key(n): n for n in models}
+    answers = {}
+    for r in csv.DictReader(numbers_csv.open(encoding="utf-8")):
+        if r["table"] != "fig:errors":
+            continue
+        question, kind = r["row"].split(", ", 1)
+        if kind not in ANSWER_KINDS or question not in RESULT_QUESTIONS or int(r["n"]) != EXPECTED["pairs"]:
+            fail(f"unexpected fig:errors row: {r}")
+        name = names.get(model_key(r["model"])) or fail(f"fig:errors names an unknown model: {r['model']}")
+        answers.setdefault(name, {}).setdefault(RESULT_QUESTIONS[question], {})[kind] = int(r["k"])
+    if set(answers) != set(models):
+        fail("fig:errors does not cover the table's models")
+    cf_cell = {"anomaly": 1, "law": 5, "form": 9}  # Acc_cf in the table's thirteen cells
+    for name, by_q in answers.items():
+        for q, kinds in by_q.items():
+            if set(kinds) != set(ANSWER_KINDS) or sum(kinds.values()) != EXPECTED["pairs"]:
+                fail(f"{name}, {q}: the answers do not add up to {EXPECTED['pairs']}")
+            if f"{100 * kinds['correct'] / EXPECTED['pairs']:.1f}" != models[name]["values"][cf_cell[q]]:
+                fail(f"{name}, {q}: the correct answers do not give the table's Acc_cf")
+    return answers
+
+
+def read_oracle(tab_caption, models):
+    """tab:caption: each ablation model with the image and with its oracle description (ten cells each: Acc_real,
+    Acc_cf, Acc_both for the three questions, then Acc_all). Its Image row must equal the model's row in the table."""
+    out, current = [], None
+    for line in tab_caption.read_text(encoding="utf-8").splitlines():
+        line = line.strip().removesuffix("\\\\").strip()
+        head = re.fullmatch(r"\\multicolumn\{11\}\{@\{\}l\}\{\\micon\{(\w+)\}\\textit\{(.+?)\}\}", line)
+        if head:
+            current = {"icon": head.group(1), "model": head.group(2)}
+            out.append(current)
+            continue
+        row = re.fullmatch(r"\\micon\{(image|caption)\}(Image|Oracle) & (.+)", line)
+        if row and current is not None:
+            values = [v.strip() for v in row.group(3).split("&")]
+            if len(values) != 10 or not all(re.fullmatch(r"\d+\.\d", v) for v in values):
+                fail(f"unreadable tab:caption row: {line}")
+            current[row.group(2).lower()] = values
+    if len(out) != ABLATION_MODELS or not all("image" in m and "oracle" in m for m in out):
+        fail(f"tab:caption has {len(out)} complete models, not {ABLATION_MODELS}")
+    for m in out:
+        cells = models.get(m["model"]) or fail(f"tab:caption names a model not in the table: {m['model']}")
+        same = [cells["values"][i] for i in (0, 1, 3, 4, 5, 7, 8, 9, 11, 12)]
+        if m["image"] != same:
+            fail(f"{m['model']}: tab:caption's Image row differs from the table")
+    return out
+
+
+def read_human(numbers_csv):
+    """e54: Acc_both on each question and Acc_all of the participants and four models on the human study's
+    questionnaires; each model as in the table (single-turn) and answering a whole questionnaire (multi-turn)."""
+    settings = {"the person": "person", "Table 2": "single", "same presentation": "multi"}
+    rows = {}
+    for r in csv.DictReader(numbers_csv.open(encoding="utf-8")):
+        if r["table"] != "e54" or not r["row"].startswith("counted forms, "):
+            continue
+        setting, measure = r["row"].removeprefix("counted forms, ").split(", ", 1)
+        if setting not in settings or int(r["n"]) != HUMAN_QUESTIONNAIRES:
+            fail(f"unexpected e54 row: {r}")
+        key = "all" if measure == "All" else next(v for k, v in RESULT_QUESTIONS.items()
+                                                  if measure.lower().startswith(k.split()[0].lower()))
+        rows.setdefault(r["model"], {}).setdefault(settings[setting], {})[key] = r["value"]
+    if set(rows) != HUMAN_MODELS:
+        fail(f"e54 covers {sorted(rows)}, not {sorted(HUMAN_MODELS)}")
+    for name, by_setting in rows.items():
+        wanted = {"person"} if name == "Human" else {"single", "multi"}
+        if set(by_setting) != wanted or any(len(v) != 4 for v in by_setting.values()):
+            fail(f"e54: {name} is incomplete")
+    return {"questionnaires": HUMAN_QUESTIONNAIRES, "rows": rows}
+
+
+def finding_counts(models):
+    """How many models are less accurate on counterfactual than on real images, per question, and the best Acc_all."""
+    counts = {}
+    for q, (real, cf) in {"anomaly": (0, 1), "law": (4, 5), "form": (8, 9)}.items():
+        counts[q] = sum(float(m["values"][cf]) < float(m["values"][real]) for m in models.values())
+    best = max(models, key=lambda n: float(models[n]["values"][12]))
+    return counts, best, models[best]["values"][12]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--figures", type=Path, required=True, help="the paper's figures/ folder (PDFs)")
@@ -333,12 +440,18 @@ def main():
         fail("the table's Acc_all column does not match numbers.csv")
 
     build_images(args.figures)
+    models = table_models(rows)
+    answers = read_answers(args.results / "round2-core" / "numbers.csv", models)
+    oracle = read_oracle(args.results / "perception-split" / "tab-caption.tex", models)
+    human = read_human(args.results / "figure-human" / "numbers.csv")
+    fewer_cf, best_model, best_all = finding_counts(models)
     items = json.loads((HERE / "src" / "items.json").read_text(encoding="utf-8"))
     wanted = {items["hero"]["phenomenon_id"], *items["playground"], *(i["phenomenon_id"] for i in items["quiz"])}
     counts = None if args.no_counts else read_counts(args.results / "image-correct-counts" / "per_image.csv")
     if DATA.exists():
         shutil.rmtree(DATA)
     data = site_data(read_dataset(args.dataset, wanted), items, counts)
+    data["results"] = {"models": models, "answers": answers, "oracle": oracle, "human": human}
 
     values = {
         "n_phenomena": f"{totals['phenomena']:,}",
@@ -350,6 +463,11 @@ def main():
         "n_models_word": NUMBER_WORDS[totals["models"]],
         "N_models_word": NUMBER_WORDS[totals["models"]].capitalize(),
         "results_table": table_html(rows),
+        "fewer_cf_anomaly": "all" if fewer_cf["anomaly"] == totals["models"] else NUMBER_WORDS[fewer_cf["anomaly"]],
+        "fewer_cf_law": "all" if fewer_cf["law"] == totals["models"] else NUMBER_WORDS[fewer_cf["law"]],
+        "fewer_cf_form": "all" if fewer_cf["form"] == totals["models"] else NUMBER_WORDS[fewer_cf["form"]],
+        "best_model": best_model,
+        "best_all": best_all,
         "site_data": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
         "video_hidden": "" if (HERE / "static" / "video" / "teaser.mp4").exists() else "hidden",
     }
