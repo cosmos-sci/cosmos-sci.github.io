@@ -53,7 +53,6 @@ EXPECTED = {"phenomena": 639, "images": 1641, "questions": 4923, "pairs": 1002, 
 
 # Figures drawn with photographs: rendered to WebP at this pixel width.
 RASTER_FIGURES = {
-    "fig_reasoning_forms": 2400,  # Figure 1, forms of scientific reasoning
     "fig_curation": 2400,         # the construction
 }
 LOGO_HEIGHT = 256  # the COSMOS logo, a PNG with transparency
