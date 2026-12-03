@@ -1103,7 +1103,7 @@
       var sw = el("i", "swatch");
       sw.style.background = SERIES_COLORS[i];
       li.appendChild(sw);
-      li.appendChild(document.createTextNode(name === "Human" ? "Participants" : name));
+      li.appendChild(document.createTextNode(name));
       legend.appendChild(li);
     });
     var lm = el("li"); lm.appendChild(el("i", "swatch multi")); lm.appendChild(document.createTextNode("Multi-turn")); legend.appendChild(lm);
@@ -1137,9 +1137,9 @@
         var single = person ? null : h.rows[name].single[m[0]];
         var bar = el("div", "hbar");
         bar.setAttribute("role", "img");
-        bar.setAttribute("aria-label", (person ? "Participants" : name) + ", " + m[1] + ": " + (person ? multi : "multi-turn " + multi + ", single-turn " + single));
+        bar.setAttribute("aria-label", name + ", " + m[1] + ": " + (person ? multi : "multi-turn " + multi + ", single-turn " + single));
         bar.style.setProperty("--c", SERIES_COLORS[i]);
-        bar.appendChild(el("span", "hb-name", person ? "Participants" : name));
+        bar.appendChild(el("span", "hb-name", name));
         var track = el("span", "hb-track");
         var fill = el("span", "hb-fill");
         fill.style.setProperty("--v", num(multi) + "%");
