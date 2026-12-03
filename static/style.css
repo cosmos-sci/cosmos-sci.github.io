@@ -183,7 +183,9 @@ figure.card figcaption { padding-bottom: 10px; }
 .abstract { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 24px 30px 10px; box-shadow: var(--shadow); }
 .abstract::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--real), var(--cf)); }
 .abstract h2 { margin-bottom: 10px; }
-.abstract p { max-width: 68ch; margin-left: auto; margin-right: auto; }
+/* Wide and short (Silas 12-03): the abstract takes the full content width, so it runs to fewer lines */
+.abstract.text { max-width: 1100px; }
+.abstract p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.58; }
 
 /* ---------- Segmented controls ---------- */
 .segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: #fff; }
