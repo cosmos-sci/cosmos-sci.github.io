@@ -49,10 +49,8 @@ EXPECTED = {"phenomena": 639, "images": 1641, "questions": 4923, "pairs": 1002, 
 
 # Figures drawn with photographs: rendered to WebP at this pixel width.
 RASTER_FIGURES = {
-    "fig1_reasoning": 2400,  # Figure 1, the teaser
-    "fig_family": 2000,      # one phenomenon under Visual Deduction
-    "fig_curation": 2400,    # the construction
-    "fig_examples": 2400,    # examples from four natural sciences
+    "fig_reasoning_forms": 2400,  # Figure 1, forms of scientific reasoning
+    "fig_curation": 2400,         # the construction
 }
 LOGO_HEIGHT = 256  # the COSMOS logo, a PNG with transparency
 VENDOR_ICONS = ["claude", "openai", "gemini", "qwen", "hunyuan", "deepseek", "kimi", "gemma", "zai", "minimax", "xiaomi"]

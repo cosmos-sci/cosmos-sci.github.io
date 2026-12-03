@@ -1,4 +1,4 @@
-/* COSMOS project page: image slider, law playground, quiz, results table, BibTeX copy.
+/* COSMOS project page: image slider, Visual Deduction chain, quiz, results table, BibTeX copy.
    All data comes from the JSON in #site-data; nothing is fetched, so the page works from file://. */
 (function () {
   "use strict";
@@ -57,26 +57,15 @@
       holes.appendChild(rect);
     }
     hole(document.querySelector(".hero").getBoundingClientRect(), 22);
-    hole(document.querySelector(".see .kicker").getBoundingClientRect(), 10);
-    var below = document.querySelector(".see .hint").getBoundingClientRect(), last = document.getElementById("hero-credit").getBoundingClientRect();
-    hole({ left: Math.min(below.left, last.left), top: below.top, width: Math.max(below.width, last.width), height: last.bottom - below.top }, 10);
+    hole($("hero-credit").getBoundingClientRect(), 10);
   }
   function initOrbits() {
-    var sr = $("sat-real"), sc = $("sat-cf");
     window.addEventListener("resize", placeOrbits);
     window.addEventListener("load", placeOrbits);
     placeOrbits();
-    if (reduceMotion) return;
-    var a = 0;
-    (function orbit() {
-      a += 0.0035;
-      sr.setAttribute("cx", -1040 * Math.cos(a)); sr.setAttribute("cy", -330 * Math.sin(a));
-      sc.setAttribute("cx", 1040 * Math.cos(a)); sc.setAttribute("cy", -330 * Math.sin(a));
-      requestAnimationFrame(orbit);
-    })();
   }
 
-  /* ---------- See: the split slider ---------- */
+  /* ---------- The split slider ---------- */
   function initSlider() {
     var root = $("slider"), frame = $("slider-frame"), handle = $("slider-handle");
     var real = $("slider-real"), cf = $("slider-cf");
@@ -145,62 +134,269 @@
     }
   }
 
-  /* ---------- Change: the playground ---------- */
-  function initPlayground() {
-    var chips = $("pg-phenomena"), forms = $("pg-forms");
-    var img = $("pg-image");
-    var cur = 0, form = 0;
+  /* ---------- Visual Deduction: law, light and image, one chain ---------- */
+  /* One number, the slope s of the refractive index of water against wavelength, drives the three parts in turn:
+     +1 violet bends most (the real world), 0 every color bends equally, -1 red bends most. */
+  var SPECTRUM = ["#F0402F", "#FF8A1F", "#EDC20C", "#2FB863", "#14A9DB", "#4467F2", "#8A4FF0"]; /* red to violet */
+  var RAYS = 28;
+  /* The index of water runs from about 1.331 (red) to 1.343 (violet); the spread is exaggerated so that the fan shows. */
+  var N_MID = 1.355, N_HALF = 0.025;
+  function nOf(t, s) { return N_MID + s * N_HALF * (2 * t - 1); } /* t = 0 red, 1 violet */
+  /* The minimum-deviation ray of the primary bow through a unit drop, sunlight travelling in +x (y up). */
+  function primaryRay(n) {
+    var i = Math.acos(Math.sqrt((n * n - 1) / 3));
+    var r = Math.asin(Math.sin(i) / n);
+    var a1 = Math.PI - i, a2 = a1 - (Math.PI - 2 * r), a3 = a2 - (Math.PI - 2 * r);
+    function pt(a) { return { x: Math.cos(a), y: Math.sin(a) }; }
+    return { p1: pt(a1), p2: pt(a2), p3: pt(a3), theta: 4 * r - 2 * i, n: n };
+  }
+  /* The part of the internal ray that leaves through the back surface instead of reflecting (Snell's law). */
+  function transmitted(p1, p2, n) {
+    var len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    var d = { x: (p2.x - p1.x) / len, y: (p2.y - p1.y) / len };
+    var c1 = d.x * p2.x + d.y * p2.y;
+    var c2 = Math.sqrt(1 - n * n * (1 - c1 * c1));
+    return { x: n * d.x - (n * c1 - c2) * p2.x, y: n * d.y - (n * c1 - c2) * p2.y };
+  }
+  function hexRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function colorAt(t) {
+    var f = t * (SPECTRUM.length - 1), i = Math.min(SPECTRUM.length - 2, Math.floor(f)), k = f - i;
+    var a = hexRgb(SPECTRUM[i]), b = hexRgb(SPECTRUM[i + 1]);
+    return "rgb(" + a.map(function (v, j) { return Math.round(v + (b[j] - v) * k); }).join(",") + ")";
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  /* How much s reads as each state: violet bends most, all equal, red bends most. */
+  function forms(s, edge, width) {
+    var dec = clamp01((s - edge) / width), inc = clamp01((-s - edge) / width);
+    return [dec, 1 - dec - inc, inc];
+  }
 
-    function formLabel(im) { return im.role === "real" ? "Real" : im.modification; }
+  function initDeduction() {
+    var root = $("vd");
+    var p = data.playground && data.playground[0];
+    if (!root || !p) return;
+    var NS = "http://www.w3.org/2000/svg";
+    function se(tag, attrs, parent) {
+      var n = document.createElementNS(NS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+    function set(id, attrs) { var n = $(id); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+    function ptsOf(a) { return a.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "); }
 
-    function show() {
-      var p = data.playground[cur], im = p.images[form];
-      if (!reduceMotion && img.getAttribute("src")) {
-        img.parentNode.style.backgroundImage = "url(\"" + img.getAttribute("src") + "\")";
-        img.classList.remove("xf");
-        void img.offsetWidth;
-        img.classList.add("xf");
+    /* The photograph: the three released images, cross-faded by s. */
+    function byMod(m) { return p.images.filter(function (i) { return i.modification === m; })[0]; }
+    var imReal = p.images.filter(function (i) { return i.role === "real"; })[0];
+    var imFlat = byMod("Flattening"), imRev = byMod("Reversal");
+    var iReal = $("vd-img-real"), iFlat = $("vd-img-flat"), iRev = $("vd-img-rev"), frame = $("vd-frame");
+    iReal.src = imReal.src; iReal.alt = p.phenomenon + ", real image";
+    iFlat.src = imFlat.src; iFlat.alt = p.phenomenon + ", counterfactual image, " + imFlat.modification.toLowerCase();
+    iRev.src = imRev.src; iRev.alt = p.phenomenon + ", counterfactual image, " + imRev.modification.toLowerCase();
+    renderCredit($("vd-credit"), p.credit);
+    var edgesReal = root.querySelectorAll(".vd-edge-real"), edgesRev = root.querySelectorAll(".vd-edge-rev");
+
+    /* 1 The law ---------------------------------------------------- */
+    var LW = 320, X0 = 26, X1 = 310, YTOP = 40, YBOT = 292;
+    var specGrad = $("vdl-spectrum"), alongGrad = $("vdl-along");
+    for (var i = 0; i < SPECTRUM.length; i++) {
+      /* the axis runs from violet (left) to red (right) */
+      var c = SPECTRUM[SPECTRUM.length - 1 - i], off = i / (SPECTRUM.length - 1);
+      se("stop", { offset: off, "stop-color": c }, specGrad);
+      se("stop", { offset: off, "stop-color": c }, alongGrad);
+    }
+    alongGrad.setAttribute("x1", X0 + 14); alongGrad.setAttribute("x2", X1 - 14);
+    set("vdl-axis", { x1: X0, x2: X0, y1: YTOP, y2: YBOT });
+    set("vdl-bar", { x: X0, y: YBOT, width: X1 - X0, height: 4 });
+    set("vdl-yl", { x: X0, y: YTOP - 14 });
+    set("vdl-xv", { x: X0, y: YBOT + 26 });
+    set("vdl-xm", { x: (X0 + X1) / 2, y: YBOT + 26 });
+    set("vdl-xr", { x: X1, y: YBOT + 26 });
+    var stateSpans = $("vd-state").children;
+    function renderLaw(s) {
+      var hi = YTOP + 22, lo = YBOT - 30, mid = (hi + lo) / 2, xa = X0 + 14, xb = X1 - 14;
+      var yA = s >= 0 ? lerp(mid, hi, s) : lerp(mid, lo, -s);
+      var yB = s >= 0 ? lerp(mid, lo, s) : lerp(mid, hi, -s);
+      var cx = s >= 0 ? X0 + (X1 - X0) * 0.3 : X1 - (X1 - X0) * 0.3;
+      var cy = lerp(mid, lo - 12, Math.abs(s));
+      var d = "M " + xa + " " + yA + " Q " + cx + " " + cy + " " + xb + " " + yB;
+      ["vdl-halo-p", "vdl-main", "vdl-hi"].forEach(function (id) { $(id).setAttribute("d", d); });
+      set("vdl-dv", { cx: xa, cy: yA, fill: SPECTRUM[6] });
+      set("vdl-dr", { cx: xb, cy: yB, fill: SPECTRUM[0] });
+      var w = forms(s, 0.45, 0.1);
+      for (var k = 0; k < 3; k++) stateSpans[k].style.opacity = w[k];
+    }
+
+    /* 2 The light: a raindrop in cross-section --------------------- */
+    var CX = 140, CY = 218, R = 112, SUN_LEN = 175, EXIT_LEN = 205, PHI = 25 * Math.PI / 180;
+    function M(v) { var x = -v.x; return { x: x * Math.cos(PHI) - v.y * Math.sin(PHI), y: x * Math.sin(PHI) + v.y * Math.cos(PHI) }; }
+    function P(v) { var m = M(v); return { x: CX + m.x * R, y: CY - m.y * R }; }
+    function Dir(v) { var m = M(v); return { x: m.x, y: -m.y }; }
+    var SUN = Dir({ x: 1, y: 0 });
+    var sunBeam = $("vdd-sunbeam"), inside = $("vdd-inside"), fan = $("vdd-fan"), fanGlow = $("vdd-fanglow"), whiteG = $("vdd-white");
+    ["vd-beam-glow", "vd-beam-edge", "vd-beam-core"].forEach(function (c) { se("path", { "class": c }, sunBeam); });
+    ["vd-beam-glow", "vd-beam-edge", "vd-beam-core"].forEach(function (c) { se("path", { "class": c }, whiteG); });
+    var inPaths = [], quads = [], quadsG = [];
+    for (var k = 0; k < RAYS; k++) {
+      inPaths.push(se("path", { fill: "none", "stroke-width": 1.8, "stroke-linecap": "round", opacity: 0.55, stroke: colorAt(k / (RAYS - 1)) }, inside));
+      if (k < RAYS - 1) {
+        var col = colorAt((k + 0.5) / (RAYS - 1));
+        quadsG.push(se("polygon", { fill: col, opacity: 0.6 }, fanGlow));
+        quads.push(se("polygon", { fill: col, stroke: col, "stroke-width": 0.7, opacity: 0.92 }, fan));
       }
-      img.src = im.src;
-      img.alt = p.phenomenon + ", " + (im.role === "real" ? "real image" : "counterfactual image, " + im.modification.toLowerCase());
-      $("pg-question").textContent = p.question;
-      var ans = $("pg-answer");
-      ans.textContent = im.answer;
-      ans.className = "pg-answer " + (im.role === "real" ? "is-real" : "is-cf");
-      img.parentNode.className = "pg-stage " + (im.role === "real" ? "is-real" : "is-cf");
-      renderCredit($("pg-credit"), p.credit);
-      Array.prototype.forEach.call(forms.children, function (b, i) { b.setAttribute("aria-pressed", String(i === form)); });
     }
-    function buildForms() {
-      clear(forms);
-      data.playground[cur].images.forEach(function (im, i) {
-        var b = el("button", im.role === "real" ? "seg seg-real" : "seg seg-cf", formLabel(im));
-        b.type = "button";
-        b.addEventListener("click", function () { form = i; show(); });
-        forms.appendChild(b);
-      });
+    set("vdd-body", { cx: CX, cy: CY, r: R });
+    set("vdd-shadec", { cx: CX, cy: CY, r: R });
+    set("vdd-rim", { cx: CX, cy: CY, r: R });
+    var sx = CX - SUN.x * R * 0.42, sy = CY - SUN.y * R * 0.42 - R * 0.12;
+    set("vdd-spec", { cx: sx, cy: sy, rx: R * 0.3, ry: R * 0.13, transform: "rotate(" + (Math.atan2(-SUN.y, -SUN.x) * 180 / Math.PI + 90) + " " + sx + " " + sy + ")" });
+    set("vdd-dot", { cx: CX - SUN.x * R * 0.6, cy: CY - SUN.y * R * 0.6 + R * 0.16, r: R * 0.035 });
+    var labR = $("vdd-lab-r"), labV = $("vdd-lab-v");
+    function renderLight(s) {
+      var rays = [];
+      for (var k = 0; k < RAYS; k++) rays.push(primaryRay(nOf(k / (RAYS - 1), s)));
+      var red = rays[0], violet = rays[RAYS - 1], mid = rays[RAYS >> 1];
+      var white = Math.max(0, 1 - Math.abs(s) * 6);
+      function end(r, t) { var a = P(r.p3), dd = Dir({ x: -Math.cos(r.theta), y: -Math.sin(r.theta) }); return { x: a.x + dd.x * EXIT_LEN * t, y: a.y + dd.y * EXIT_LEN * t }; }
+      var entry = P(red.p1);
+      var sun = { x: entry.x - SUN.x * SUN_LEN, y: entry.y - SUN.y * SUN_LEN };
+      var dBeam = "M " + sun.x + " " + sun.y + " L " + entry.x + " " + entry.y;
+      Array.prototype.forEach.call(sunBeam.children, function (n) { n.setAttribute("d", dBeam); });
+      set("vdd-sunglow", { cx: sun.x, cy: sun.y });
+      for (var k = 0; k < RAYS; k++) {
+        var a = P(rays[k].p1), b = P(rays[k].p2), c = P(rays[k].p3);
+        inPaths[k].setAttribute("d", "M " + a.x + " " + a.y + " L " + b.x + " " + b.y + " L " + c.x + " " + c.y);
+        if (k < RAYS - 1) {
+          var pts = ptsOf([P(rays[k].p3), P(rays[k + 1].p3), end(rays[k + 1], 1), end(rays[k], 1)]);
+          quads[k].setAttribute("points", pts);
+          quadsG[k].setAttribute("points", pts);
+        }
+      }
+      inside.setAttribute("opacity", 1 - white);
+      fan.setAttribute("opacity", 1 - white);
+      fanGlow.setAttribute("opacity", 1 - white);
+      var m1 = P(mid.p1), m2 = P(mid.p2), m3 = P(mid.p3);
+      set("vdd-in-white", { d: "M " + m1.x + " " + m1.y + " L " + m2.x + " " + m2.y + " L " + m3.x + " " + m3.y, opacity: white });
+      var tr = Dir(transmitted(mid.p1, mid.p2, mid.n));
+      set("vdd-partial", { d: "M " + m2.x + " " + m2.y + " L " + (m2.x + tr.x * R * 0.42) + " " + (m2.y + tr.y * R * 0.42) });
+      var e = end(mid, 1), dW = "M " + m3.x + " " + m3.y + " L " + e.x + " " + e.y;
+      whiteG.setAttribute("opacity", white);
+      Array.prototype.forEach.call(whiteG.children, function (n) { n.setAttribute("d", dW); });
+      set("vdd-bl", { cx: m3.x, cy: m3.y, r: R * 0.34, opacity: white * 0.8 });
+      /* The labels sit beyond each tip of the fan, on its outer side. */
+      var redOuter = red.theta > violet.theta;
+      function label(node, r, other, name, outer) {
+        var t = end(r, 1), o = end(other, 1), len = Math.hypot(t.x - o.x, t.y - o.y) || 1;
+        var ax = (t.x - o.x) / len, ay = (t.y - o.y) / len;
+        var x = t.x + ax * 12, y = t.y + ay * 12 + (ay < 0 ? -22 : 15);
+        var xc = Math.max(40, Math.min(400, x));
+        node.setAttribute("opacity", white < 1 ? clamp01(1 - white) : 0);
+        node.firstChild.textContent = name;
+        node.firstChild.setAttribute("x", xc); node.firstChild.setAttribute("y", y);
+        node.lastChild.textContent = outer ? "outer edge" : "inner edge";
+        node.lastChild.setAttribute("x", xc); node.lastChild.setAttribute("dy", 15);
+      }
+      label(labR, red, violet, "red", redOuter);
+      label(labV, violet, red, "violet", !redOuter);
     }
-    function choose(i) {
-      cur = i;
-      form = 0;
-      Array.prototype.forEach.call(chips.children, function (b, j) { b.setAttribute("aria-pressed", String(j === i)); });
-      buildForms();
-      show();
+
+    /* 3 The image: the real image, the flattening, the reversal ---- */
+    function renderPhoto(s) {
+      iFlat.style.opacity = s >= 0 ? 1 - s : 1;
+      iRev.style.opacity = s < 0 ? -s : 0;
+      var f = forms(s, 0.3, 0.4);
+      Array.prototype.forEach.call(edgesReal, function (n) { n.style.opacity = f[0]; });
+      Array.prototype.forEach.call(edgesRev, function (n) { n.style.opacity = f[2]; });
+      frame.classList.toggle("is-cf", s < 0.5);
     }
-    data.playground.forEach(function (p, i) {
-      var b = el("button", "chip-btn");
-      b.type = "button";
-      b.appendChild(el("span", "chip-name", p.phenomenon));
-      b.appendChild(el("span", "chip-disc", p.discipline));
-      b.addEventListener("click", function () { choose(i); });
-      chips.appendChild(b);
+
+    /* The chain: the law follows the slider at once, the light 0.25 s later, the image 0.5 s after the light. */
+    var DELAY = 250, SMOOTH = 70, SETTLE = 160;
+    var range = $("vd-range"), stops = root.querySelectorAll(".vd-stops button");
+    var target = 1, sLaw = 1, hist = [], shown = [null, null, null], liveUntil = [0, 0, 0], raf = 0, last = 0, token = 0;
+    var parts = [$("vd-law"), $("vd-light"), $("vd-photo")];
+    var renderers = [renderLaw, renderLight, renderPhoto];
+    function at(t) {
+      for (var i = hist.length - 1; i >= 0; i--) if (hist[i].t <= t) {
+        var a = hist[i], b = hist[i + 1];
+        return b ? lerp(a.s, b.s, (t - a.t) / (b.t - a.t)) : a.s;
+      }
+      return hist.length ? hist[0].s : sLaw;
+    }
+    function stateName(s) { return s > 0.45 ? "Violet bends most" : s < -0.45 ? "Red bends most" : "All colors bend equally"; }
+    function frameStep(now) {
+      raf = 0;
+      var dt = last ? now - last : 16;
+      last = now;
+      sLaw = reduceMotion ? target : lerp(sLaw, target, 1 - Math.exp(-dt / SMOOTH));
+      if (Math.abs(sLaw - target) < 0.0004) sLaw = target;
+      hist.push({ t: now, s: sLaw });
+      while (hist.length > 2 && hist[1].t < now - 2 * DELAY - 100) hist.shift();
+      var vals = reduceMotion ? [sLaw, sLaw, sLaw] : [sLaw, at(now - DELAY), at(now - 2 * DELAY)];
+      var moving = false, anyLive = false;
+      for (var i = 0; i < 3; i++) {
+        if (shown[i] === null || Math.abs(vals[i] - shown[i]) > 0.0003) {
+          if (shown[i] !== null && !reduceMotion) liveUntil[i] = now + SETTLE;
+          shown[i] = vals[i];
+          renderers[i](vals[i]);
+        }
+        var live = now < liveUntil[i];
+        parts[i].classList.toggle("is-live", live);
+        anyLive = anyLive || live;
+        if (Math.abs(vals[i] - target) > 0.0003) moving = true;
+      }
+      root.classList.toggle("has-live", anyLive);
+      range.style.setProperty("--thumb", sLaw > 0.5 ? "var(--real)" : "var(--cf)");
+      range.setAttribute("aria-valuetext", stateName(target));
+      if (moving || anyLive) raf = requestAnimationFrame(frameStep); else last = 0;
+    }
+    function go(s) { target = s; if (!raf) raf = requestAnimationFrame(frameStep); }
+    function sOf(v) { return 1 - v / 100; }
+
+    /* Glide the slider and the chain together, for the stops and for the first play. */
+    function glide(to, dur, done) {
+      var my = ++token, from = sOf(Number(range.value)), t0 = null;
+      if (reduceMotion || dur <= 0) { range.value = String(100 * (1 - to)); go(to); if (done) done(); return; }
+      function step(t) {
+        if (my !== token) return;
+        if (t0 === null) t0 = t;
+        var k = Math.min(1, (t - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        var s = lerp(from, to, e);
+        range.value = String(100 * (1 - s));
+        go(s);
+        if (k < 1) requestAnimationFrame(step); else if (done) done();
+      }
+      requestAnimationFrame(step);
+    }
+    range.addEventListener("input", function () { token++; go(sOf(Number(range.value))); });
+    Array.prototype.forEach.call(stops, function (b) {
+      b.addEventListener("click", function () { glide(sOf(Number(b.getAttribute("data-v"))), 600); });
     });
-    $("playground").hidden = false;
-    choose(0);
+
+    renderPhoto(1); renderLaw(1); renderLight(1);
+    shown = [1, 1, 1];
+    range.setAttribute("aria-valuetext", stateName(1));
+    root.hidden = false;
+    go(1);
+
+    /* When the chain first scrolls into view it runs once, from the real world to the reversal and back. */
+    if (!reduceMotion && "IntersectionObserver" in window) {
+      var seen = false;
+      new IntersectionObserver(function (entries, obs) {
+        if (seen || !entries[0].isIntersecting) return;
+        seen = true;
+        obs.disconnect();
+        var my = token + 1;
+        glide(-1, 2400, function () {
+          setTimeout(function () { if (token === my) glide(1, 2400); }, 900);
+        });
+      }, { threshold: 0.35 }).observe($("vd-chain"));
+    }
   }
 
   /* ---------- Test: the quiz ---------- */
-  var quiz, state, lastQuizSrc = "", enter = "";
+  var quiz, state, lastQuizSrc = "", enter = "", ctxOpen = false;
 
   function freshState() { return { item: 0, q: 0, answers: [], right: 0, total: 0, done: false }; }
 
@@ -338,6 +534,20 @@
     var ctx = el("ul", "context");
     item.context.forEach(function (s) { ctx.appendChild(el("li", null, s)); });
     ctxCard.appendChild(ctx);
+    /* On a short window the context shows its first lines; the toggle opens the rest. All of it stays in the page. */
+    if (item.context.length > 2) {
+      if (ctxOpen) ctxCard.classList.add("is-open");
+      var more = el("button", "ctx-toggle", ctxOpen ? "Hide full context" : "Show full context");
+      more.type = "button";
+      more.setAttribute("aria-expanded", String(ctxOpen));
+      more.addEventListener("click", function () {
+        ctxOpen = !ctxOpen;
+        ctxCard.classList.toggle("is-open", ctxOpen);
+        more.textContent = ctxOpen ? "Hide full context" : "Show full context";
+        more.setAttribute("aria-expanded", String(ctxOpen));
+      });
+      ctxCard.appendChild(more);
+    }
     side.appendChild(ctxCard);
 
     var qhead = el("div", "q-head");
@@ -623,7 +833,7 @@
   }
   if (data) {
     initSlider();
-    initPlayground();
+    initDeduction();
     initQuiz();
   }
 })();
