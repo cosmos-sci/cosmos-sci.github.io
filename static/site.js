@@ -200,7 +200,7 @@
     var edgesReal = root.querySelectorAll(".vd-edge-real"), edgesRev = root.querySelectorAll(".vd-edge-rev");
 
     /* 1 The law ---------------------------------------------------- */
-    var LW = 320, X0 = 26, X1 = 310, YTOP = 40, YBOT = 292;
+    var LW = 320, X0 = 26, X1 = 310, YTOP = 36, YBOT = 286;
     var specGrad = $("vdl-spectrum"), alongGrad = $("vdl-along");
     for (var i = 0; i < SPECTRUM.length; i++) {
       /* the axis runs from violet (left) to red (right) */
@@ -231,7 +231,7 @@
     }
 
     /* 2 The light: a raindrop in cross-section --------------------- */
-    var CX = 140, CY = 218, R = 112, SUN_LEN = 175, EXIT_LEN = 205, PHI = 25 * Math.PI / 180;
+    var CX = 103, CY = 164, R = 74, SUN_LEN = 114, EXIT_LEN = 132, PHI = 25 * Math.PI / 180;
     function M(v) { var x = -v.x; return { x: x * Math.cos(PHI) - v.y * Math.sin(PHI), y: x * Math.sin(PHI) + v.y * Math.cos(PHI) }; }
     function P(v) { var m = M(v); return { x: CX + m.x * R, y: CY - m.y * R }; }
     function Dir(v) { var m = M(v); return { x: m.x, y: -m.y }; }
@@ -251,6 +251,7 @@
     set("vdd-body", { cx: CX, cy: CY, r: R });
     set("vdd-shadec", { cx: CX, cy: CY, r: R });
     set("vdd-rim", { cx: CX, cy: CY, r: R });
+    set("vdd-lab-drop", { x: CX - R * 0.45, y: CY + R + 18 });
     var sx = CX - SUN.x * R * 0.42, sy = CY - SUN.y * R * 0.42 - R * 0.12;
     set("vdd-spec", { cx: sx, cy: sy, rx: R * 0.3, ry: R * 0.13, transform: "rotate(" + (Math.atan2(-SUN.y, -SUN.x) * 180 / Math.PI + 90) + " " + sx + " " + sy + ")" });
     set("vdd-dot", { cx: CX - SUN.x * R * 0.6, cy: CY - SUN.y * R * 0.6 + R * 0.16, r: R * 0.035 });
@@ -292,7 +293,7 @@
         var t = end(r, 1), o = end(other, 1), len = Math.hypot(t.x - o.x, t.y - o.y) || 1;
         var ax = (t.x - o.x) / len, ay = (t.y - o.y) / len;
         var x = t.x + ax * 12, y = t.y + ay * 12 + (ay < 0 ? -22 : 15);
-        var xc = Math.max(40, Math.min(400, x));
+        var xc = Math.max(40, Math.min(280, x));
         node.setAttribute("opacity", white < 1 ? clamp01(1 - white) : 0);
         node.firstChild.textContent = name;
         node.firstChild.setAttribute("x", xc); node.firstChild.setAttribute("y", y);
