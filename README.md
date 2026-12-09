@@ -16,11 +16,7 @@ Every number on the page comes from the paper's results folder: the main results
 
 The interactive sections (the image slider, the law playground and the quiz) take their images, contexts, questions and correct answers verbatim from the released dataset; `src/items.json` chooses the phenomena and images. The quiz shows per-image counts computed on release v11, so it must not use a phenomenon that changed after v11 (`CHANGED_AFTER_V11` in `build.py`).
 
-A teaser video appears once `static/video/teaser.mp4` exists and the page is built again.
-
-## Before release
-
-- Fill in the links of the Paper (the arXiv page) and Code buttons in `src/index.html` and drop their `pending` class.
+The video is `static/video/teaser.mp4`; the page shows it only if the file exists when the page is built. Its music is 'Aphelion' by Scott Buckley (CC-BY 4.0), credited under the video.
 
 ## Previewing
 
@@ -28,4 +24,4 @@ Open `index.html` in a browser.
 
 ## Hosting
 
-The page is served by GitHub Pages at https://cosmos-sci.github.io/ from the root of the `main` branch of the public repository `cosmos-sci/cosmos-sci.github.io`; the code lives beside it in `cosmos-sci/COSMOS`. `.nojekyll` tells Pages to serve the files as they are.
+The page is served by GitHub Pages at https://cosmos-sci.github.io/ from the root of the `main` branch of the public repository `cosmos-sci/cosmos-sci.github.io`; the code is at https://github.com/Silasshi/COSMOS. `.nojekyll` tells Pages to serve the files as they are.

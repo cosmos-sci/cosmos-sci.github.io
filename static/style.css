@@ -156,8 +156,6 @@ h1 br { display: none; }
 .links { display: flex; flex-wrap: wrap; gap: 10px; }
 .button { font: 600 15px var(--sans); color: var(--navy); background: #fff; border-radius: 999px; padding: 9px 22px; text-decoration: none; transition: background 0.15s, transform 0.15s; }
 .button:hover { background: #DCE8F6; transform: translateY(-1px); }
-.button.pending { opacity: 0.6; cursor: default; }
-.button.pending:hover { background: #fff; transform: none; }
 
 .see { min-width: 0; margin: 0; perspective: 1400px; }
 .note-js { font: 14px var(--sans); color: var(--on-navy); }
@@ -225,7 +223,9 @@ h1 br { display: none; }
 .credit { font: 12.5px/1.5 var(--sans); color: var(--ink-two); margin: 10px 0 0; }
 .credit a { color: inherit; }
 
-.video { max-width: 900px; padding: 0 20px; margin: 40px auto 0; }
+.video { max-width: 900px; padding: 0 20px; margin: 40px auto 48px; }
+.video-credit { margin: 10px 0 0; text-align: center; font: 12.5px/1.5 var(--sans); color: var(--ink-two); }
+.video-credit a { color: inherit; }
 .video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--navy); border-radius: 12px; box-shadow: var(--shadow); }
 
 /* ---------- Section grounds ---------- */
