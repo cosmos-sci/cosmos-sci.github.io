@@ -19,7 +19,11 @@ results disagree with them.
 
 Usage (Python 3.10+ with Pillow and pyarrow; pdftocairo from Poppler on the PATH):
 
-  python build.py --figures <the paper's figures/ folder> --results <the results folder> --dataset <the dataset's data/ folder>
+  python build.py
+
+reads the three inputs from the folders beside this one: the paper's figures from COSMOS_paper/arxiv/figures, the
+results from COSMOS_metadata/records/results and the released dataset from COSMOS_dataset/data. --figures, --results
+and --dataset point elsewhere.
 
 Add --no-counts to preview the page before the per-image counts exist; the counts are then left out.
 """
@@ -39,6 +43,7 @@ import pyarrow.parquet as pq
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+BESIDE = HERE.parent
 IMAGES = HERE / "static" / "images"
 DATA = HERE / "static" / "data"
 QUESTIONS = ("anomaly", "law", "form")
@@ -420,9 +425,12 @@ def finding_counts(models):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--figures", type=Path, required=True, help="the paper's figures/ folder (PDFs)")
-    parser.add_argument("--results", type=Path, required=True, help="the results folder holding round2-core/")
-    parser.add_argument("--dataset", type=Path, required=True, help="the released dataset's data/ folder (parquet)")
+    parser.add_argument("--figures", type=Path, default=BESIDE / "COSMOS_paper" / "arxiv" / "figures",
+                        help="the paper's figures/ folder (PDFs)")
+    parser.add_argument("--results", type=Path, default=BESIDE / "COSMOS_metadata" / "records" / "results",
+                        help="the results folder holding round2-core/")
+    parser.add_argument("--dataset", type=Path, default=BESIDE / "COSMOS_dataset" / "data",
+                        help="the released dataset's data/ folder (parquet)")
     parser.add_argument("--no-counts", action="store_true", help="preview without the per-image counts")
     args = parser.parse_args()
     if shutil.which("pdftocairo") is None:

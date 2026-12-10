@@ -7,8 +7,10 @@ The project page of *Can AI Do Visually Grounded Scientific Reasoning in Counter
 `index.html` is written by `build.py` from `src/index.html`; edit the source, not the output. The build also renders the paper's figures for the web (WebP for the figures with photographs, SVG for the vendor marks) and writes the images of the interactive sections to `static/data/`.
 
 ```
-python build.py --figures <the paper's figures/ folder> --results <the results folder> --dataset <the dataset's data/ folder>
+python build.py
 ```
+
+By default it reads the folders beside this one: the paper's figures from `COSMOS_paper/arxiv/figures`, the results from `COSMOS_metadata/records/results` and the released dataset from `COSMOS_dataset/data`; `--figures`, `--results` and `--dataset` point elsewhere.
 
 It needs Python 3.10 or later with Pillow and pyarrow, and `pdftocairo` from Poppler on the PATH.
 
